@@ -1285,7 +1285,15 @@ function transcribe(parts){
 }
 // Op een telefoon is Small te zwaar: Safari sluit de pagina af. Dan Base gebruiken.
 const PHONE=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(PHONE){const o=document.querySelector('#s-model option[value="small"]');o.disabled=true;o.textContent='Small – te zwaar voor telefoon';if(S.set.model==='small'){S.set.model='base';save()}}
+// Op een telefoon is er maar één goede instelling: de spraakherkenning van de telefoon zelf.
+// Whisper loopt vast (te weinig geheugen) en Wispr is alleen voor de computer. Die keuzes verbergen we.
+if(PHONE){
+  S.set.engine='chrome';S.set.wispr=false;if(S.set.model==='small')S.set.model='base';save();
+  for(const id of['s-engine','s-model','s-wispr'])$(id).closest('label').hidden=true;
+  const n=document.createElement('div');n.className='help';n.style.margin='4px 0 8px';
+  n.textContent='Op je telefoon gebruikt DartStem altijd de spraakherkenning van je telefoon. Dat werkt hier het best.';
+  $('s-engine').closest('label').after(n);
+}
 $('s-engine').value=S.set.engine;$('s-model').value=S.set.model;
 $('s-engine').onchange=()=>{if(listening){setMic(false);stopWhisper();try{rec&&rec.abort()}catch(e){}}S.set.engine=$('s-engine').value;save()};
 $('s-model').onchange=()=>{S.set.model=$('s-model').value;save();W.asr=null;W.loading=null};
