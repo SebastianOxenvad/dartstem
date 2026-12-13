@@ -323,7 +323,7 @@ function nlNum(w){
   return null;
 }
 // Woorden die Chrome vaak verkeerd schrijft
-const FIX=[[/\b(\d\d)\1\b/g,'$1'],[/\bhondert\b|\bhonderdt\b/g,'honderd'],[/\bach\b/g,'acht'],[/\b(\d+)\s*(punten|punt)\b/g,'$1'],[/\bhonderd\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\bhonderd\s+(?:en\s+)?([a-zéë]+)/g,(m,w)=>nlNum('honderd'+w)!=null?'honderd'+w:m],[/\b100\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\b(\d{1,2})\s*-\s*(\d)\b/g,'$1$2']];
+const FIX=[[/\b(\d\d)\1+\b/g,'$1'],[/\bhondert\b|\bhonderdt\b/g,'honderd'],[/\bach\b/g,'acht'],[/\b(\d+)\s*(punten|punt)\b/g,'$1'],[/\bhonderd\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\bhonderd\s+(?:en\s+)?([a-zéë]+)/g,(m,w)=>nlNum('honderd'+w)!=null?'honderd'+w:m],[/\b100\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\b(\d{1,2})\s*-\s*(\d)\b/g,'$1$2']];
 function parse(raw){
   let t=(' '+raw.toLowerCase()+' ').replace(/[.,!?;:]/g,' ');
   for(const[r,s]of FIX)t=t.replace(r,s);
@@ -931,17 +931,23 @@ function logText(){
     +VLOG.map(e=>`${f(e.d)} [${e.k}] ${e.s}: "${e.h}"${e.a?' (ook: '+e.a.map(x=>'"'+x+'"').join(' | ')+')':''} → ${e.r||''}${e.c?'   ✗ GECORRIGEERD':''}`).join('\n');
 }
 function logInfo(){const c=VLOG.filter(e=>e.c).length;$('logInfo').textContent=`${VLOG.length} zinnen bewaard, waarvan ${c} gecorrigeerd. Kopieer na een potje en plak het in de chat bij Claude, dan zie ik wat er misging.`}
+function samen(raw){
+  const t=String(raw).replace(/\b(\d\d)\1+\b/g,'$1'),w=t.trim().split(/\s+/),n=toNums(t);
+  return w.length===2&&n&&n.length===2&&n[0]===n[1]?String(n[0]):t;
+}
 let lastHeard={t:'',d:0};
 function handle(raw,typed,src,alts){
+  // Hetzelfde getal twee keer gezegd ("10 10", "1010", "tien tien") = gewoon 10
+  const said=typed?raw:samen(raw);
   if(!typed&&src!=='knop'){
-    const t=String(raw).trim().toLowerCase(),now=Date.now();
+    const t=said.trim().toLowerCase(),now=Date.now();
     if(t&&t===lastHeard.t&&now-lastHeard.d<6000){vlog(src||'spraak',raw,alts,'(genegeerd: dubbel gehoord)');lastHeard.d=now;return}
     lastHeard={t,d:now};
   }
   const e=vlog(src||(typed?'typ':'spraak'),raw,alts);
   if(/correctie|ongedaan|\bterug\b|herstel/.test(String(raw).toLowerCase())){e.u=true;markPrev(e)}
   lastMsg=null;
-  try{handle0(raw,typed)}finally{e.r=lastMsg||'(niets gedaan)';vsave()}
+  try{handle0(said,typed)}finally{e.r=lastMsg||'(niets gedaan)';vsave()}
 }
 function handle0(raw,typed){
   let low=raw.trim().toLowerCase();if(!low)return;
