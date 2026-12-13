@@ -137,6 +137,11 @@ body:has(#v-play:not([hidden])){max-width:1000px}
 .sr.cur .r{color:#fff}
 .status{padding:10px 14px}
 #heard{font-size:13px;color:var(--mut)}
+#vu{height:6px;border-radius:3px;background:rgba(245,239,224,.10);margin:6px 0 4px;overflow:hidden;position:relative}
+#vu i{display:block;height:100%;width:0;background:var(--mut);transition:width .06s linear}
+#vu.talk i{background:var(--acc)}
+#vu b{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);opacity:.7}
+#fout{background:transparent;border:1px solid var(--line);color:var(--mut)}
 #msg{color:var(--acc);font-size:15px;margin-top:2px}
 #msg:empty{display:none}
 .ctrl{display:flex;gap:8px}
@@ -242,8 +247,8 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
   <div class="bar"><button class="back" id="menu">← Menu</button><div class="t" id="ptitle"></div><button id="mic">🎤 Luister</button></div>
   <div id="x01"><div class="card turn" id="turn" hidden></div><div class="cols" id="cols"></div></div>
   <div id="trn"><div class="card turn" id="tbanner" hidden></div><div class="cols" id="tcols"></div></div>
-  <div class="card status"><div id="heard">Druk op Luister en zeg je score.</div><div id="msg"></div></div>
-  <div class="ctrl"><button id="undo">↶ Correctie</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"></div>
+  <div class="card status"><div id="heard">Druk op Luister en zeg je score.</div><div id="vu" hidden title="Volume: groen = de app hoort je praten"><i></i><b></b></div><div id="msg"></div></div>
+  <div class="ctrl"><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"></div>
 </section>
 
 <!-- ============ Statistiek ============ -->
@@ -261,6 +266,7 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
     <label>Whisper-model<select id="s-model"><option value="tiny">Tiny – snelst, ±40 MB</option><option value="base">Base – aanrader, ±80 MB</option><option value="small">Small – beste, ±250 MB, trager</option></select></label>
     <label class="chk"><input type="checkbox" id="s-wake"> Wekwoord: begin elke zin met "dart" (voor rumoerige ruimtes)</label>
     <label class="chk"><input type="checkbox" id="s-wispr"> Wispr-modus: typveld staat altijd klaar en verwerkt je score vanzelf</label>
+    <label class="chk"><input type="checkbox" id="s-vu"> Volumemeter: laat zien of de app je hoort</label>
     <label class="chk"><input type="checkbox" id="s-speak"> App praat terug (standaard uit)</label>
     <label>Spreeksnelheid<input type="range" id="s-rate" min="0.7" max="1.5" step="0.05"></label>
   </div>
@@ -291,7 +297,7 @@ const KEY='dartstem-v1';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
 S.players??={};S.sessions??=[];
 S.tr??={};S.tr.segs??={};S.tr.dbl??={};S.tr.c121??={level:121,att:0,ok:0};S.tr.clock??=[];S.tr.scoring??=[];
-S.set=Object.assign({engine:'chrome',model:'base',wispr:false,wake:false,speak:false,pref:16,rate:1.05,per:3,names:'',start:501,legs:1,mode:'501'},S.set||{});
+S.set=Object.assign({vu:true,engine:'chrome',model:'base',wispr:false,wake:false,speak:false,pref:16,rate:1.05,per:3,names:'',start:501,legs:1,mode:'501'},S.set||{});
 if(!S.set.mute1){S.set.speak=false;S.set.mute1=true}   // standaard stil: je ziet alles op het scorebord
 if(!Array.isArray(S.set.players))S.set.players=String(S.set.names||'').split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean).slice(0,8);
 const PCOL=['#e0393e','#2fb36b','#f2c14e','#4ea8ff','#c77dff','#ff8c42','#3dd6d0','#ff5fa2'];
@@ -923,28 +929,36 @@ function vlog(src,h,alts,r){
   if(r)e.r=r;
   VLOG.push(e);if(VLOG.length>600)VLOG.splice(0,VLOG.length-600);vsave();return e;
 }
-function markPrev(e){for(let i=VLOG.indexOf(e)-1;i>=0;i--){const x=VLOG[i];if(x.u)continue;if(x.r&&!/^\(/.test(x.r)){x.c=true;break}}}
+function markPrev(e,flag='c'){for(let i=VLOG.indexOf(e)-1;i>=0;i--){const x=VLOG[i];if(x.u||x.s==='systeem')continue;if(x.r&&!/^\(/.test(x.r)){x[flag]=true;e.x=`"${x.h}" van ${Math.round((e.d-x.d)/1000)} s eerder`;return x}}}
 function logText(){
   const f=d=>new Date(d).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const dev=(navigator.userAgent.match(/iPhone|iPad|Android|Windows|Macintosh/)||[''])[0];
-  return`DartStem spraaklog · ${new Date().toLocaleString('nl-NL')} · herkenning: ${S.set.engine}${S.set.engine==='whisper'?' ('+S.set.model+')':''} · ${dev} · ${VLOG.length} regels\n`
-    +VLOG.map(e=>`${f(e.d)} [${e.k}] ${e.s}: "${e.h}"${e.a?' (ook: '+e.a.map(x=>'"'+x+'"').join(' | ')+')':''} → ${e.r||''}${e.c?'   ✗ GECORRIGEERD':''}`).join('\n');
+  return`DartStem spraaklog · ${new Date().toLocaleString('nl-NL')} · herkenning: ${S.set.engine}${S.set.engine==='whisper'?' ('+S.set.model+')':''} · volumemeter ${S.set.vu?'aan':'uit'} · ${dev} · ${VLOG.length} regels\n`
+    +`(vol = hoe hard je sprak, 0-100%. Groen in de meter vanaf ±${VU_TALK}%. ↻ = kort na de vorige zin opnieuw gesproken, eerste poging mislukte waarschijnlijk.)\n`
+    +VLOG.map(e=>`${f(e.d)} [${e.k}] ${e.s}: "${e.h}"${e.a?' (ook: '+e.a.map(x=>'"'+x+'"').join(' | ')+')':''}${e.i?' (half gehoord: "'+e.i+'")':''} → ${e.r||''}${e.x?' · over '+e.x:''}${e.v!=null?' · vol '+e.v+'%':''}${e.n!=null?' · ↻ '+e.n+' s na vorige zin':''}${e.c?'   ✗ GECORRIGEERD':''}${e.f?'   ⚠ FOUT GEMELD':''}`).join('\n');
 }
 function logInfo(){const c=VLOG.filter(e=>e.c).length;$('logInfo').textContent=`${VLOG.length} zinnen bewaard, waarvan ${c} gecorrigeerd. Kopieer na een potje en plak het in de chat bij Claude, dan zie ik wat er misging.`}
 function samen(raw){
   const t=String(raw).replace(/\b(\d\d)\1+\b/g,'$1'),w=t.trim().split(/\s+/),n=toNums(t);
   return w.length===2&&n&&n.length===2&&n[0]===n[1]?String(n[0]):t;
 }
-let lastHeard={t:'',d:0};
+let lastHeard={t:'',d:0},lastSpoken=0;
+// Extra gegevens bij een gesproken zin: volume en of je net daarvoor ook al iets zei
+function spokenMeta(e){
+  const pk=vuPeak(5000);if(pk!=null)e.v=pk;
+  if(lastSpoken&&e.d-lastSpoken<10000)e.n=Math.round((e.d-lastSpoken)/1000);
+  lastSpoken=e.d;if(M.burst)M.burst.got=true;
+}
 function handle(raw,typed,src,alts){
   // Hetzelfde getal twee keer gezegd ("10 10", "1010", "tien tien") = gewoon 10
   const said=typed?raw:samen(raw);
   if(!typed&&src!=='knop'){
     const t=said.trim().toLowerCase(),now=Date.now();
-    if(t&&t===lastHeard.t&&now-lastHeard.d<6000){vlog(src||'spraak',raw,alts,'(genegeerd: dubbel gehoord)');lastHeard.d=now;return}
+    if(t&&t===lastHeard.t&&now-lastHeard.d<6000){spokenMeta(vlog(src||'spraak',raw,alts,'(genegeerd: dubbel gehoord)'));lastHeard.d=now;return}
     lastHeard={t,d:now};
   }
   const e=vlog(src||(typed?'typ':'spraak'),raw,alts);
+  if(!typed&&src!=='knop')spokenMeta(e);
   if(/correctie|ongedaan|\bterug\b|herstel/.test(String(raw).toLowerCase())){e.u=true;markPrev(e)}
   lastMsg=null;
   try{handle0(said,typed)}finally{e.r=lastMsg||'(niets gedaan)';vsave()}
@@ -1018,21 +1032,32 @@ function startRec(){if(rec&&listening){try{rec.start()}catch(e){}}}
 if(SR){
   rec=new SR();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=6;
   rec.onresult=e=>{
+    if(M.burst)M.burst.got=true;
     for(let i=e.resultIndex;i<e.results.length;i++){
       const r=e.results[i];
       const busy=speaking||Date.now()<=quietUntil;
-      if(!r.isFinal){if(!busy)$('heard').textContent='🎙️ '+r[0].transcript+' …';continue}
+      if(!r.isFinal){M.interim={t:r[0].transcript,d:Date.now()};if(!busy)$('heard').textContent='🎙️ '+r[0].transcript+' …';continue}
       // Chrome geeft meerdere gokken: kies de eerste die als score of commando klopt
       const alts=[...r].map(a=>a.transcript.trim()).filter(Boolean);
       const best=alts.find(understood)||alts[0];
       if(busy){if(!best||isEcho(best)){if(best)vlog('chrome',best,alts,'(genegeerd: app praatte)');continue}speechSynthesis.cancel();speaking=false}   // jij praat door de app heen: app stopt
+      M.interim=null;
       if(best)handle(best,false,'chrome',alts);
       if(alts.length>1)$('heard').title='Andere gokken: '+alts.join(' | ');
     }
   };
-  rec.onend=()=>{if(listening)setTimeout(startRec,250)};
+  rec.onend=()=>{
+    M.recUp=false;
+    // Halve zin die nooit afgemaakt werd: de herkenning stopte middenin
+    if(M.interim&&listening){vlog('chrome','—',null,'(alleen half gehoord, herkenning stopte)').i=M.interim.t;vsave()}
+    M.interim=null;
+    if(listening){M.restarts++;setTimeout(startRec,250)}
+  };
   rec.onerror=e=>{
     if(e.error==='no-speech'||e.error==='aborted')return;
+    vlog('systeem','Herkenningsfout',null,'('+e.error+')');
+    // Botst de volumemeter met de herkenning? Dan meter uit en gewoon doorluisteren.
+    if(e.error==='audio-capture'&&M.on){vuStop();M.failed=true;vlog('systeem','Volumemeter',null,'(uitgezet: botste met de spraakherkenning)');return}
     const why={'not-allowed':'Ik heb geen toegang tot de microfoon. Klik op het slotje links van het adres en zet Microfoon op Toestaan.',
       'service-not-allowed':'Chrome staat spraakherkenning niet toe op deze pagina.',
       'audio-capture':'Ik vind geen microfoon. Kijk of je microfoon is aangesloten en aan staat in Windows.',
@@ -1041,10 +1066,13 @@ if(SR){
     if(e.error!=='network')setMic(false);
     say(why);
   };
-  rec.onstart=()=>{$('heard').textContent='🎙️ Luistert… zeg je worp'};
+  rec.onstart=()=>{M.recUp=true;$('heard').textContent='🎙️ Luistert… zeg je worp'};
   rec.onspeechstart=()=>{$('heard').textContent='🎙️ Ik hoor je…'};
 }
-function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').textContent=on?'⏹ Stop':'🎤 Luister'}
+function setMic(on){
+  if(on&&!listening){sessStart();if(S.set.engine!=='whisper')setTimeout(vuStart,600)}
+  if(!on&&listening){vuStop();sessEnd()}
+  listening=on;$('mic').classList.toggle('on',on);$('mic').textContent=on?'⏹ Stop':'🎤 Luister'}
 $('mic').onclick=()=>{
   if(S.set.engine==='whisper'){
     setMic(!listening);
@@ -1057,6 +1085,64 @@ $('mic').onclick=()=>{
   if(listening)say(G&&!G.over&&view==='game'?`Ik luister. ${curP().name}, je staat op ${curP().rest-tSum()}.`:'Ik luister.');
   else try{rec.abort()}catch(e){}
 };
+// ================= Volumemeter en diagnose =================
+// Meet hoe hard je praat. Merkt ook op als je praatte maar er niets herkend werd,
+// of als je praatte terwijl de Apple/Chrome-herkenning net opnieuw aan het opstarten was.
+const VU_TALK=25;
+const M={on:false,stream:null,ctx:null,an:null,raf:0,hist:[],floor:0,talk:false,burst:null,quiet:0,recUp:false,restarts:0,misses:0,gaps:0,interim:null,failed:false};
+function vuLevel(rms){return Math.max(0,Math.min(100,Math.round((20*Math.log10(rms+1e-9)+60)*2)))}   // -60 dB = 0%, -10 dB = 100%
+function vuPeak(ms){const t=Date.now()-ms;let m=null;for(const[d,l]of M.hist)if(d>=t&&(m==null||l>m))m=l;return m}
+function vuFeed(lv){
+  const now=Date.now();M.hist.push([now,lv]);while(M.hist.length&&M.hist[0][0]<now-8000)M.hist.shift();
+  const el=$('vu');el.firstChild.style.width=lv+'%';
+  const talking=lv>=Math.max(VU_TALK,M.floor+18)&&!speaking;
+  if(!M.talk)M.floor=M.floor*0.98+lv*0.02;
+  el.classList.toggle('talk',talking);el.lastChild.style.left=Math.max(VU_TALK,M.floor+18)+'%';
+  if(talking){
+    M.quiet=now;
+    if(!M.talk){M.talk=true;M.burst={start:now,peak:lv,got:false,gap:false}}
+    M.burst.peak=Math.max(M.burst.peak,lv);
+    if(S.set.engine!=='whisper'&&!M.recUp&&listening&&!M.burst.gap){M.burst.gap=true}
+  }else if(M.talk&&now-M.quiet>700){            // ±0,7 s stil: einde van wat je zei
+    M.talk=false;const b=M.burst;b.end=now;
+    if(b.end-b.start>450)setTimeout(()=>vuCheck(b),S.set.engine==='whisper'?6000:2500);
+  }
+}
+function vuCheck(b){
+  if(b.got||!listening)return;
+  const why=b.gap?'(niets herkend: je praatte terwijl de herkenning opnieuw opstartte)':'(niets herkend, wel geluid)';
+  if(b.gap)M.gaps++;else M.misses++;
+  const e=vlog(S.set.engine,'—',null,why);e.v=b.peak;e.d=b.start;vsave();
+}
+async function vuStart(){
+  if(!S.set.vu||M.on||M.failed)return;
+  M.on=true;$('vu').hidden=false;
+  try{
+    if(S.set.engine==='whisper'&&W.stream){M.stream=null;M.ctx=W.ctx;M.src=W.ctx.createMediaStreamSource(W.stream)}
+    else{M.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+      M.ctx=new (window.AudioContext||window.webkitAudioContext)();M.src=M.ctx.createMediaStreamSource(M.stream)}
+    if(!M.on)return vuStop();
+    try{M.ctx.resume()}catch(e){}
+    M.an=M.ctx.createAnalyser();M.an.fftSize=1024;M.src.connect(M.an);
+    const buf=new Float32Array(M.an.fftSize);
+    const loop=()=>{if(!M.on)return;M.an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;vuFeed(vuLevel(Math.sqrt(s/buf.length)));M.raf=requestAnimationFrame(loop)};
+    loop();
+  }catch(e){M.on=false;$('vu').hidden=true;vlog('systeem','Volumemeter',null,'(kon niet starten: '+(e.message||e)+')')}
+}
+function vuStop(){
+  M.on=false;cancelAnimationFrame(M.raf);$('vu').hidden=true;
+  try{M.src&&M.src.disconnect()}catch(e){}
+  if(M.stream){M.stream.getTracks().forEach(t=>t.stop());try{M.ctx.close()}catch(e){}}
+  M.stream=M.ctx=M.an=M.src=null;M.talk=false;M.burst=null;
+}
+// Samenvatting als je stopt met luisteren
+function sessEnd(){
+  if(!M.t0)return;
+  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart · ${M.misses}× niets herkend · ${M.gaps}× gepraat tijdens opstarten)`);
+  M.t0=0;
+}
+function sessStart(){M.t0=Date.now();M.restarts=M.misses=M.gaps=0;vlog('systeem','Luisteren gestart',null,'('+S.set.engine+(S.set.engine==='whisper'?' '+S.set.model:'')+')')}
+
 // Wake Lock: scherm aan houden tijdens het luisteren
 let wl=null;document.addEventListener('click',async()=>{try{if(!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');wl&&wl.addEventListener('release',()=>wl=null)}catch(e){}});
 
@@ -1084,6 +1170,7 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v)
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
 // Spelscherm
 $('menu').onclick=()=>show('home');
+$('fout').onclick=()=>{const e=vlog('knop','Fout-knop');e.u=true;const x=markPrev(e,'f');e.r=x?'(gemeld in de log)':'(niets om te melden)';vsave();$('heard').textContent=x?`⚠ Gemeld: "${x.h}" ging fout`:'Nog niets gehoord om te melden'};
 $('undo').onclick=()=>{const e=vlog('knop','Correctie-knop');e.u=true;markPrev(e);lastMsg=null;
   say(view==='train'?(T&&!T.done?undoT():null):(G?x01Undo():null));e.r=lastMsg||'(niets)';vsave()};
 $('logCopy').onclick=async()=>{
@@ -1102,7 +1189,7 @@ document.addEventListener('click',e=>{
 $('txt').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.value=''}};
 $('s-pref').innerHTML=DBASE.slice().sort((a,b)=>b-a).map(n=>`<option value="${n}">D${n} (${n*2})</option>`).join('');
 const bindSet=(id,key,prop='value',cast=x=>x)=>{const el=$(id);el[prop]=S.set[key];el.onchange=()=>{S.set[key]=cast(el[prop]);save();buildFIN();render()}};
-bindSet('s-wake','wake','checked');bindSet('s-speak','speak','checked');bindSet('s-rate','rate','value',Number);bindSet('s-pref','pref','value',Number);
+bindSet('s-wake','wake','checked');bindSet('s-vu','vu','checked');bindSet('s-speak','speak','checked');bindSet('s-rate','rate','value',Number);bindSet('s-pref','pref','value',Number);
 $('reset').onclick=()=>{if(confirm('Weet je zeker dat je alle statistieken wilt wissen? Dit kan niet ongedaan worden.')){S.players={};S.sessions=[];S.tr={segs:{},dbl:{},c121:{level:121,att:0,ok:0},clock:[],scoring:[]};save();say('Statistieken gewist.')}};
 // ================= Uiterlijk =================
 (function drawBoard(){
@@ -1174,6 +1261,7 @@ async function startWhisper(){
     }
   };
   src.connect(W.proc);W.proc.connect(W.ctx.destination);
+  if(M.on)vuStop();vuStart();
   say(G&&!G.over&&view==='game'?`Whisper luistert. ${curP().name}, je staat op ${curP().rest-tSum()}.`:'Whisper luistert.');
 }
 function stopWhisper(){
@@ -1190,8 +1278,9 @@ function transcribe(parts){
     const r=await W.asr(audio,{language:'dutch',task:'transcribe',max_new_tokens:16});
     const t=(r.text||'').trim();
     if(!t){$('heard').textContent='🎙️ Luistert…';return}
+    if(M.burst)M.burst.got=true;
     if(understood(t))handle(t,false,'whisper');
-    else{$('heard').textContent='“'+t+'” – niet als score herkend';vlog('whisper',t,null,'(niet herkend)')}
+    else{$('heard').textContent='“'+t+'” – niet als score herkend';spokenMeta(vlog('whisper',t,null,'(niet herkend)'))}
   }).catch(e=>{console.error(e);$('heard').textContent='Whisper-fout: '+(e.message||e)});
 }
 // Op een telefoon is Small te zwaar: Safari sluit de pagina af. Dan Base gebruiken.
