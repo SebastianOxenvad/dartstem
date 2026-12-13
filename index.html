@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0e0c">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DartStem">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>DartStem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e0c;--card:rgba(18,24,21,.82);--fg:#f5efe0;--mut:#a8b2a6;--acc:#2fb36b;--red:#e0393e;--gold:#f2c14e;--line:rgba(245,239,224,.10);--bb:'Bebas Neue',Impact,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:720px;padding:0 16px 40px;font-family:Inter,system-ui,sans-serif;color:var(--fg);position:relative;
+  background:radial-gradient(ellipse 80% 50% at 50% -5%,rgba(224,57,62,.28),transparent 70%),
+    radial-gradient(ellipse 70% 45% at 50% 105%,rgba(47,179,107,.20),transparent 70%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.012) 0 2px,transparent 2px 6px),#0a0e0c;background-attachment:fixed}
+#bgboard{position:fixed;left:50%;top:52%;width:min(130vw,1100px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-9deg);opacity:.10;pointer-events:none;z-index:-1;filter:blur(.5px)}
+button,select,input{font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;color:var(--fg);border:1px solid var(--line)}
+button{cursor:pointer;background:rgba(255,255,255,.08);transition:transform .08s,background .2s,border-color .2s}
+button:hover{background:rgba(255,255,255,.14)}
+button:active{transform:scale(.97)}
+select,input{background:rgba(0,0,0,.35);width:100%}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+label input,label select{margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.lbl{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px}
+.mut{color:var(--mut)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.stripe{height:5px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--red) 0 22px,#111 22px 26px,var(--acc) 26px 48px,#111 48px 52px)}
+.chk{display:flex;align-items:center;gap:10px;color:var(--fg);font-size:15px;margin:14px 0}
+.chk input{width:auto;accent-color:var(--acc)}
+
+/* ---------- Startpagina ---------- */
+.hero{text-align:center;padding:30px 0 6px}
+.hero svg{width:92px;height:92px;filter:drop-shadow(0 6px 18px rgba(224,57,62,.45));animation:land .8s cubic-bezier(.2,1.5,.4,1)}
+@keyframes land{0%{transform:scale(.2) rotate(-120deg);opacity:0}100%{transform:none;opacity:1}}
+.hero h1{font-family:var(--bb);font-weight:400;font-size:76px;letter-spacing:.08em;margin:4px 0 0;line-height:1;color:var(--gold);text-shadow:0 4px 0 #7a1418,0 0 30px rgba(242,193,78,.25)}
+.hero p{margin:4px 0 18px;color:var(--mut);letter-spacing:.3em;text-transform:uppercase;font-size:12px}
+.step{display:flex;align-items:center;gap:10px;font-family:var(--bb);font-size:28px;letter-spacing:.05em;margin:0 0 12px}
+.step i{font-style:normal;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;font-size:20px;box-shadow:0 0 14px rgba(224,57,62,.5)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chips:empty::before{content:"Nog niemand — voeg hieronder een naam toe";color:var(--mut);font-size:14px}
+.chip{display:flex;align-items:center;gap:8px;padding:5px 4px 5px 5px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-weight:700;animation:pop .3s ease-out}
+.av{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--bb);font-size:19px;color:#0a0e0c}
+.chip button{padding:2px 10px;border-radius:999px;background:transparent;border:0;color:var(--mut);font-size:18px}
+.chip button:hover{color:var(--red)}
+.add{display:flex;gap:8px}
+.add button{flex:none;background:var(--acc);color:#04140a;border:0;font-weight:800;padding:0 20px;font-size:24px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles.tr{grid-template-columns:repeat(5,1fr)}
+@media(max-width:560px){.tiles.tr{grid-template-columns:repeat(3,1fr)}}
+.rules{font-size:13px;color:var(--mut);line-height:1.55;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.rules b{color:var(--fg)}
+.col .tl{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;font-weight:600;margin-top:8px}
+.col .rest+.st{margin-top:2px}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:10px 8px 0;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .3s}
+.bulls{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.bulls span{width:16px;height:16px;border-radius:50%;border:2px solid var(--red)}
+.bulls span.on{background:var(--red)}
+.kl{display:flex;justify-content:center;gap:4px;margin-top:12px}
+.kl span{width:clamp(22px,calc(18vw / var(--c)),34px);height:clamp(28px,calc(22vw / var(--c)),42px);display:grid;place-items:center;border-radius:7px;font-family:var(--bb);font-size:clamp(20px,calc(14vw / var(--c)),30px);background:rgba(0,0,0,.35);color:rgba(245,239,224,.2);border:1px solid var(--line)}
+.kl span.on{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+.col.killer .kl span.on{background:var(--red);border-color:var(--red);color:#fff}
+.col.killer .st{color:var(--red);font-weight:800}
+.col.out{opacity:.3;filter:grayscale(1)}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 6px;border-radius:16px;background:rgba(0,0,0,.3);min-height:92px}
+.tile b{font-family:var(--bb);font-weight:400;font-size:46px;line-height:1}
+.tile .ic{font-size:30px;line-height:1.2}
+.tile small{color:var(--mut);font-size:12px;text-align:center}
+.tile.sel{border-color:var(--red);background:rgba(224,57,62,.16);box-shadow:0 0 0 1px var(--red),0 0 22px rgba(224,57,62,.3)}
+.tile.sel b,.tile.sel small{color:#fff}
+.sub{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;font-weight:600;margin:16px 0 8px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px;font-weight:700}
+.seg button.sel{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+.go{width:100%;margin-top:6px;padding:18px;border:0;border-radius:20px;background:linear-gradient(135deg,var(--red),#a81f24);color:#fff;font-family:var(--bb);font-size:36px;letter-spacing:.1em;box-shadow:0 10px 30px rgba(224,57,62,.4)}
+.go:hover{background:linear-gradient(135deg,#ea474c,#b8262b)}
+.resume{width:100%;margin-top:4px;background:rgba(47,179,107,.15);border-color:var(--acc);color:var(--acc);font-weight:800}
+.links{display:flex;gap:8px;margin-top:12px}
+.links button{flex:1;background:rgba(0,0,0,.25)}
+
+/* ---------- Bovenbalk ---------- */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 0 14px;background:linear-gradient(var(--bg) 78%,transparent)}
+.bar .t{flex:1;text-align:center;font-family:var(--bb);font-size:28px;letter-spacing:.06em;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .back{flex:none;min-width:96px;padding:9px 12px;background:rgba(0,0,0,.3)}
+.bar .sp{flex:none;width:96px}
+#mic{flex:none;min-width:96px;border:0;border-radius:999px;background:var(--acc);color:#04140a;font-weight:800;padding:10px 16px}
+#mic.on{background:var(--red);color:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,57,62,.6)}70%{box-shadow:0 0 0 14px rgba(224,57,62,0)}100%{box-shadow:0 0 0 0 rgba(224,57,62,0)}}
+
+/* ---------- Spel ---------- */
+.turn{text-align:center;padding:16px 16px 14px;border-top:4px solid var(--pc,var(--red))}
+.turn .who{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:800}
+.turn .tag{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;font-weight:600}
+.turn .rest{font-family:var(--bb);font-size:clamp(120px,32vw,180px);line-height:.95;color:#fff;text-shadow:0 0 30px rgba(224,57,62,.35);margin-top:6px}
+.turn .info{color:var(--mut);font-size:14px;margin-top:2px}
+.darts{display:flex;gap:8px;justify-content:center;margin:10px 0 4px}
+.darts div{width:76px;padding:6px;border-radius:10px;background:rgba(0,0,0,.4);border:1px dashed rgba(245,239,224,.18);font-family:var(--bb);font-size:28px;color:var(--gold);min-height:46px}
+.advies{font-size:20px;font-weight:700;color:var(--gold);margin-top:10px;text-shadow:0 0 14px rgba(242,193,78,.25)}
+.trophy{font-size:64px;line-height:1.1}
+.btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1}
+.btns .p{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}
+.sb{padding:6px}
+body:has(#v-play:not([hidden])){max-width:1000px}
+.cols{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:10px;margin:12px 0}
+.col{position:relative;text-align:center;padding:14px 10px 12px;margin:0;border-top:4px solid var(--pc);opacity:.72;transition:opacity .2s,box-shadow .2s}
+.col.cur{opacity:1;border-color:var(--red);border-top-color:var(--pc);box-shadow:0 0 0 1px var(--red),0 0 30px rgba(224,57,62,.3)}
+.col .ch{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:18px;min-width:0}
+.col .ch span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col .lg{justify-content:center;margin-top:6px;min-height:11px}
+.col .rest{font-family:var(--bb);font-size:clamp(64px,calc(48vw / var(--c)),160px);line-height:.95;margin-top:6px;color:#fff}
+.col.cur .rest{text-shadow:0 0 30px rgba(224,57,62,.45)}
+.col .st{font-size:13px;color:var(--mut)}
+.col .now{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--red);text-transform:uppercase;min-height:14px}
+.aim{margin-top:12px;padding:10px 6px;border-radius:12px;background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.25)}
+.aim .route{font-family:var(--bb);font-size:clamp(26px,calc(16vw / var(--c)),46px);line-height:1.05;color:var(--gold);letter-spacing:.03em}
+.aim small{display:block;color:var(--mut);font-size:12px}
+.hist{margin-top:12px;text-align:left}
+.hist .h{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:5px 4px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mut)}
+.hist .h b{font-family:var(--bb);font-weight:400;font-size:24px;color:var(--fg)}
+.hist .lbl+.h{color:var(--fg)}
+.hist .lbl+.h b{font-size:32px;color:var(--gold)}
+.hist .h.bust b{color:var(--red)}
+.hist .none{color:var(--mut);font-size:13px;padding:4px}
+@media(max-width:560px){.cols[data-n="3"],.cols[data-n="4"]{--c:2!important}}
+.sr{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px}
+.sr+.sr{margin-top:2px}
+.sr.cur{background:rgba(224,57,62,.13);box-shadow:inset 4px 0 0 var(--red)}
+.sr .nm{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr .nm small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.lg{display:flex;gap:4px}
+.lg span{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--gold)}
+.lg span.on{background:var(--gold)}
+.sr .r{font-family:var(--bb);font-size:42px;line-height:1;min-width:72px;text-align:right;color:var(--mut)}
+.sr.cur .r{color:#fff}
+.status{padding:10px 14px}
+#heard{font-size:13px;color:var(--mut)}
+#msg{color:var(--acc);font-size:15px;margin-top:2px}
+#msg:empty{display:none}
+.ctrl{display:flex;gap:8px}
+.ctrl button{flex:none}
+.big{font-family:var(--bb);font-size:clamp(110px,30vw,160px);line-height:1;color:#fff;text-align:center;text-shadow:0 0 22px rgba(47,179,107,.4)}
+#txt.wispr{position:sticky;bottom:12px;z-index:6;font-size:20px;padding:16px;border:2px solid var(--gold);background:rgba(10,14,12,.92);box-shadow:0 0 22px rgba(242,193,78,.25)}
+#txt.wispr:focus{border-color:var(--acc);box-shadow:0 0 26px rgba(47,179,107,.4)}
+
+/* ---------- Statistiek / instellingen ---------- */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.dboard text{fill:var(--fg);font-size:9px;text-anchor:middle;dominant-baseline:middle}
+.dboard .pc{font-size:7px;fill:#fff}
+.help{font-size:13px;color:var(--mut);line-height:1.6}
+
+/* ---------- Telefoon ---------- */
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+@media(max-width:560px){
+  body{padding:0 10px 24px}
+  .hero{padding-top:18px}.hero h1{font-size:60px}
+  .card{padding:12px;border-radius:16px}
+  .bar .back,#mic{min-width:0;padding:8px 12px;font-size:14px}.bar .sp{width:60px}.bar .t{font-size:22px}
+  .cols{gap:6px}.col{padding:10px 6px}
+  .col .ch{font-size:15px;gap:6px}.col .ch .av{width:26px;height:26px;font-size:16px}
+  .aim{padding:8px 4px}.hist .h{font-size:12px;padding:4px 2px}.hist .h b{font-size:20px}.hist .lbl+.h b{font-size:26px}
+}
+/* Telefoon op zijn kant: alles op één scherm, per speler links de stand, rechts mik-op en laatste worpen */
+@media(orientation:landscape) and (max-height:540px){
+  body{padding:0 10px 6px;max-width:none!important}
+  .bar{padding:4px 0 6px;gap:8px}
+  .bar .t{font-size:20px}
+  .bar .back,#mic{min-width:0;padding:6px 14px;font-size:14px}
+  .cols{gap:8px;margin:2px 0 6px}
+  .col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:start;padding:8px 10px;height:calc(100vh - 128px);height:calc(100dvh - 128px);overflow:hidden}
+  .col .now{min-height:0;font-size:10px}
+  .col .ch{font-size:15px}.col .ch .av{width:24px;height:24px;font-size:15px}
+  .col .rest{font-size:clamp(54px,min(26vh,calc(26vw / var(--c))),140px);margin-top:2px}
+  .col .tl{margin-top:2px}
+  .darts{margin:4px 0 0}.darts div{width:auto;flex:1;font-size:22px;min-height:34px;padding:3px}
+  .aim{margin-top:0;padding:6px 4px}.aim .route{font-size:clamp(22px,7vh,34px)}
+  .hist{margin-top:6px}.hist .lbl{margin-bottom:2px}
+  .hist .h{padding:2px 2px;font-size:12px}.hist .h b{font-size:18px}.hist .lbl+.h b{font-size:24px}
+  .kl{gap:3px;margin-top:6px}.kl span{width:clamp(18px,calc(12vw / var(--c)),28px);height:clamp(22px,8vh,34px);font-size:clamp(16px,5vh,24px)}
+  .prog{margin:6px 4px 0}
+  .status{margin:0 0 6px;padding:5px 12px;display:flex;gap:12px;align-items:baseline;white-space:nowrap;overflow:hidden}
+  #heard,#msg{overflow:hidden;text-overflow:ellipsis;margin:0}#heard{flex:none;max-width:40%}
+  .ctrl input,.ctrl button{padding:7px 12px;font-size:14px}
+  .turn{padding:8px;margin:4px 0}.turn .trophy{font-size:36px}.turn .btns{margin-top:6px}
+  #gs span{font-size:min(16vw,110px)}
+}
+/* ---------- Effecten ---------- */
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+#gs{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:20;opacity:0}
+#gs.show{animation:gs 2.4s ease-out}
+#gs span{font-family:var(--bb);font-size:min(22vw,150px);color:var(--gold);text-shadow:0 0 40px rgba(242,193,78,.7),0 6px 0 #7a1418;transform:rotate(-6deg)}
+@keyframes gs{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.05)}75%{opacity:1}100%{opacity:0}}
+</style></head><body>
+<svg id="bgboard" viewBox="-170 -170 340 340" aria-hidden="true"></svg>
+<div id="gs"><span>GAME SHOT!</span></div>
+
+<!-- ============ Startpagina ============ -->
+<section id="v-home">
+  <div class="hero">
+    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#111" stroke="#f5efe0" stroke-width="1.5"/><circle cx="20" cy="20" r="14" fill="none" stroke="#e0393e" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="none" stroke="#2fb36b" stroke-width="3"/><circle cx="20" cy="20" r="3" fill="#e0393e"/><path d="M38 2 L22 18" stroke="#f2c14e" stroke-width="2.5" stroke-linecap="round"/><path d="M38 2 l-6 1 l5 5z" fill="#f2c14e"/></svg>
+    <h1>DartStem</h1>
+    <p>Gooi · Zeg · Scoor</p>
+    <div class="stripe"></div>
+  </div>
+  <button id="resume" class="resume" hidden></button>
+  <div class="card">
+    <div class="step"><i>1</i>Wie doen er mee?</div>
+    <div class="chips" id="chips"></div>
+    <div class="add"><input id="pname" placeholder="Naam toevoegen" maxlength="16" autocomplete="off"><button id="padd" aria-label="Speler toevoegen">+</button></div>
+  </div>
+  <div class="card">
+    <div class="step"><i>2</i>Wat gaan we spelen?</div>
+    <div class="tiles">
+      <button class="tile" data-m="501"><b>501</b><small>Klassiek</small></button>
+      <button class="tile" data-m="301"><b>301</b><small>Kort potje</small></button>
+      <button class="tile" data-m="701"><b>701</b><small>Lang potje</small></button>
+    </div>
+    <div class="sub">Trainen &amp; spelletjes</div>
+    <div class="tiles tr">
+      <button class="tile" data-m="clock"><span class="ic">🕐</span><small>Rond de klok</small></button>
+      <button class="tile" data-m="doubles"><span class="ic">🎯</span><small>Doubles</small></button>
+      <button class="tile" data-m="c121"><span class="ic">🏁</span><small>121 uitgooien</small></button>
+      <button class="tile" data-m="scoring"><span class="ic">🔥</span><small>Scoring T20</small></button>
+      <button class="tile" data-m="killer"><span class="ic">🔪</span><small>Killer</small></button>
+    </div>
+    <div id="opts"></div>
+  </div>
+  <button id="go" class="go">🎯 Start spel</button>
+  <div class="links"><button data-v="stats">📊 Statistiek</button><button data-v="set">⚙️ Instellingen</button></div>
+</section>
+
+<!-- ============ Spelscherm (spel én training) ============ -->
+<section id="v-play" hidden>
+  <div class="bar"><button class="back" id="menu">← Menu</button><div class="t" id="ptitle"></div><button id="mic">🎤 Luister</button></div>
+  <div id="x01"><div class="card turn" id="turn" hidden></div><div class="cols" id="cols"></div></div>
+  <div id="trn"><div class="card turn" id="tbanner" hidden></div><div class="cols" id="tcols"></div></div>
+  <div class="card status"><div id="heard">Druk op Luister en zeg je score.</div><div id="msg"></div></div>
+  <div class="ctrl"><button id="undo">↶ Correctie</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"></div>
+</section>
+
+<!-- ============ Statistiek ============ -->
+<section id="v-stats" hidden>
+  <div class="bar"><button class="back" data-home>← Terug</button><div class="t">Statistiek</div><span class="sp"></span></div>
+  <div id="sbox"></div>
+</section>
+
+<!-- ============ Instellingen ============ -->
+<section id="v-set" hidden>
+  <div class="bar"><button class="back" data-home>← Terug</button><div class="t">Instellingen</div><span class="sp"></span></div>
+  <div class="card">
+    <div class="lbl">Spraak</div>
+    <label>Spraakherkenning<select id="s-engine"><option value="chrome">Chrome (snel, redelijk)</option><option value="whisper">Whisper (nauwkeuriger, draait op dit apparaat)</option></select></label>
+    <label>Whisper-model<select id="s-model"><option value="tiny">Tiny – snelst, ±40 MB</option><option value="base">Base – aanrader, ±80 MB</option><option value="small">Small – beste, ±250 MB, trager</option></select></label>
+    <label class="chk"><input type="checkbox" id="s-wake"> Wekwoord: begin elke zin met "dart" (voor rumoerige ruimtes)</label>
+    <label class="chk"><input type="checkbox" id="s-wispr"> Wispr-modus: typveld staat altijd klaar en verwerkt je score vanzelf</label>
+    <label class="chk"><input type="checkbox" id="s-speak"> App praat terug (standaard uit)</label>
+    <label>Spreeksnelheid<input type="range" id="s-rate" min="0.7" max="1.5" step="0.05"></label>
+  </div>
+  <div class="card">
+    <div class="lbl">Spel en training</div>
+    <label>Favoriete dubbel (voor uitgooi-advies)<select id="s-pref"></select></label>
+  </div>
+  <div class="card help">
+    <b>Spel:</b> zeg de score van je hele beurt, bijv. "85" of "mis" — daarna is de volgende speler · "correctie" · "advies" · "stand" · "nieuw spel"<br>
+    <b>Training:</b> "raak mis raak" · "2 raak" · of gewoon wat je gooide · "stop training"<br>
+    <b>Overal:</b> "statistiek" · "correctie"<br>
+    Werkt het best in Google Chrome. Alles wordt alleen op dit apparaat bewaard.
+  </div>
+  <button id="reset" style="width:100%;background:#4a2326">Alle statistieken wissen</button>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ================= Opslag =================
+const KEY='dartstem-v1';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+S.players??={};S.sessions??=[];
+S.tr??={};S.tr.segs??={};S.tr.dbl??={};S.tr.c121??={level:121,att:0,ok:0};S.tr.clock??=[];S.tr.scoring??=[];
+S.set=Object.assign({engine:'chrome',model:'base',wispr:false,wake:false,speak:false,pref:16,rate:1.05,per:3,names:'',start:501,legs:1,mode:'501'},S.set||{});
+if(!S.set.mute1){S.set.speak=false;S.set.mute1=true}   // standaard stil: je ziet alles op het scorebord
+if(!Array.isArray(S.set.players))S.set.players=String(S.set.names||'').split(/\s*[,;]\s*/).map(s=>s.trim()).filter(Boolean).slice(0,8);
+const PCOL=['#e0393e','#2fb36b','#f2c14e','#4ea8ff','#c77dff','#ff8c42','#3dd6d0','#ff5fa2'];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const blankP=()=>({legs:0,won:0,darts:0,scored:0,c180:0,c140:0,c100:0,dblAtt:0,dblHit:0,hi:0,best:0});
+
+// ================= Parser =================
+const NUM={'één':1,twee:2,drie:3,vier:4,vijf:5,zes:6,zeven:7,acht:8,negen:9,tien:10,elf:11,twaalf:12,dertien:13,veertien:14,vijftien:15,zestien:16,zeventien:17,achttien:18,negentien:19,twintig:20,vijfentwintig:25,vijftig:50};
+const REPL=[
+ [/drie ?keer|treble|tripple|trippel|tripel|triple|trebel/g,' T '],
+ [/twee ?keer|double|dubbele|dubbel|dubble/g,' D '],
+ [/single ?bull|buiten ?bull|halve bull|kleine bull|outer bull/g,' 25 '],
+ [/bulls ?eye|bull|roos|\bbul\b/g,' B '],
+ [/single|enkele|enkel/g,' S '],
+ [/missers?|\bmist\b|\bmis\b|\bmiss\b|\bnaast\b|\bbuiten\b|\bnul\b/g,' M ']
+];
+// Nederlandse getalwoorden tot 180 ("honderdvijfentachtig", "tweeëntwintig", "zestig")
+const NU={twee:2,drie:3,vier:4,vijf:5,zes:6,zeven:7,acht:8,negen:9,'één':1};
+const NTEEN={tien:10,elf:11,twaalf:12,dertien:13,veertien:14,vijftien:15,zestien:16,zeventien:17,achttien:18,negentien:19};
+const NTENS={twintig:20,dertig:30,veertig:40,vijftig:50,zestig:60,zeventig:70,tachtig:80,negentig:90};
+function nlNum(w){
+  let n=0;
+  const h=w.match(/^(?:een|één)?honderd(?:en)?/);if(h){n=100;w=w.slice(h[0].length)}
+  if(!w)return n||null;
+  if(n&&(w==='een'||w==='één'))return 101;
+  for(const M of[NU,NTEEN,NTENS])if(M[w]!=null)return n+M[w];
+  const m=w.match(/^(een|één|twee|drie|vier|vijf|zes|zeven|acht|negen)(?:en|ën)(twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig)$/);
+  if(m)return n+(m[1]==='een'?1:NU[m[1]])+NTENS[m[2]];
+  return null;
+}
+// Woorden die Chrome vaak verkeerd schrijft
+const FIX=[[/\bhondert\b|\bhonderdt\b/g,'honderd'],[/\bach\b/g,'acht'],[/\b(\d+)\s*(punten|punt)\b/g,'$1'],[/\bhonderd\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\bhonderd\s+(?:en\s+)?([a-zéë]+)/g,(m,w)=>nlNum('honderd'+w)!=null?'honderd'+w:m],[/\b100\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\b(\d{1,2})\s*-\s*(\d)\b/g,'$1$2']];
+function parse(raw){
+  let t=(' '+raw.toLowerCase()+' ').replace(/[.,!?;:]/g,' ');
+  for(const[r,s]of FIX)t=t.replace(r,s);
+  for(const[r,s]of REPL)t=t.replace(r,s);
+  let mult=1;const darts=[];
+  const mk=(n,m)=>({v:n*m,d:m===2,n,l:(m===3?'T':m===2?'D':'')+n});
+  for(let w of t.split(/\s+/).filter(Boolean)){
+    const m=w.match(/^([tds])(\d{1,2})$/);
+    if(m){mult={t:3,d:2,s:1}[m[1]];w=m[2];}
+    if(w==='T'){mult=3;continue} if(w==='D'){mult=2;continue} if(w==='S'){mult=1;continue}
+    if(w==='M'){darts.push({v:0,d:false,n:0,l:'Mis'});mult=1;continue}
+    if(w==='B'){darts.push({v:50,d:true,n:'bull',l:'Bull'});mult=1;continue}
+    const n=NUM[w]??(/^\d+$/.test(w)?+w:nlNum(w));
+    if(n==null)continue;
+    if(n===0){darts.push({v:0,d:false,n:0,l:'Mis'});mult=1;continue}
+    if(n===25){if(mult===3)return{err:'Triple 25 bestaat niet'};darts.push(mult===2?{v:50,d:true,n:'bull',l:'Bull'}:{v:25,d:false,n:'bull',l:'25'});mult=1;continue}
+    if(n===50){darts.push({v:50,d:true,n:'bull',l:'Bull'});mult=1;continue}
+    if(n<=20){darts.push(mk(n,mult));mult=1;continue}
+    if(n<=180&&darts.length===0&&mult===1)return{total:n};
+    return{err:'Dat kan niet: '+w};
+  }
+  if(darts.length)return{darts};
+  if(/klaar|volgende|beurt voorbij/.test(t))return{next:true};
+  return null;
+}
+function parseHits(low){
+  const m=low.match(/\b(\d|geen|nul|één|een|twee|drie)\s+(?:keer\s+|pijlen?\s+)?raak/);
+  if(m){const n={geen:0,nul:0,'één':1,een:1,twee:2,drie:3}[m[1]]??+m[1];if(n<=3)return[...Array(n).fill(true),...Array(3-n).fill(false)]}
+  const out=[];
+  for(const w of low.split(/[\s,.!?]+/)){
+    if(/^(raak|hit|ja|goed|yes|binnen)$/.test(w))out.push(true);
+    else if(/^(mis|miss|nee|naast|misser)$/.test(w))out.push(false);
+  }
+  return out.length?out:null;
+}
+const sp=l=>String(l).replace(/^T/,'triple ').replace(/^D/,'dubbel ');
+
+// ================= Uitgooi-advies =================
+const SEGS=[];
+for(let n=20;n>=1;n--)SEGS.push({v:n*3,l:'T'+n,p:5});
+for(let n=20;n>=1;n--)SEGS.push({v:n,l:''+n,p:0});
+SEGS.push({v:25,l:'25',p:6},{v:50,l:'Bull',p:8});
+for(let n=20;n>=1;n--)SEGS.push({v:n*2,l:'D'+n,p:7});
+const DBASE=[16,20,18,12,10,8,4,2,14,6,19,17,15,13,11,9,7,5,3,1];
+let FIN=[];
+function buildFIN(){const o=[+S.set.pref,...DBASE.filter(n=>n!==+S.set.pref)];FIN=o.map((n,i)=>({v:n*2,l:'D'+n,r:i})).concat([{v:50,l:'Bull',r:22}])}
+function checkout(r,k){
+  let best=null;const tr=(route,c)=>{if(!best||c<best.c)best={route,c}};
+  for(const f of FIN){
+    if(f.v===r)tr([f.l],1000+f.r*10);
+    if(k>=2)for(const a of SEGS){
+      if(a.v+f.v===r)tr([a.l,f.l],2000+f.r*10+a.p);
+      if(k>=3)for(const b of SEGS)if(a.v+b.v+f.v===r)tr([a.l,b.l,f.l],3000+f.r*10+a.p+b.p);
+    }
+  }
+  return best&&best.route;
+}
+function advice(r,k){
+  if(r<=1||k<=0)return'';
+  const c=r<=170&&checkout(r,k);
+  if(c)return'Advies: '+c.map(sp).join(', ')+'.';
+  if(r<=170)for(const g of [+S.set.pref*2,32,40,36,16,24,20,8,12,10,4])for(const a of SEGS)
+    if(a.p!==7&&r-a.v===g)return`Geen uitgooi. Mik op ${sp(a.l)}, dan houd je ${g} over.`;
+  return'Mik op triple 20.';
+}
+const oneDart=r=>r===50||(r>=2&&r<=40&&r%2===0);
+
+// ================= X01-spel =================
+let G=null;
+const curP=()=>G.players[G.cur];
+const tSum=()=>G.turn.reduce((a,b)=>a+b.v,0);
+function resetLeg(p){Object.assign(p,{rest:G.start,darts:0,scored:0,c180:0,c140:0,c100:0,dblAtt:0,dblHit:0})}
+function newMatch(){
+  let names=S.set.players.slice(0,8);
+  if(!names.length)names=['Speler'];
+  G={start:+S.set.start||501,legsToWin:+S.set.legs||1,players:names.map((n,i)=>({name:n,col:PCOL[i%PCOL.length],legs:0,mDarts:0,mScored:0,hi:0,last:'–',hist:[]})),cur:0,legStarter:0,turn:[],over:false,undo:[]};
+  G.players.forEach(resetLeg);
+  show('game');
+  return `Spel gestart, ${G.start}. ${G.players.length>1?curP().name+', jij begint.':'Succes!'}`;
+}
+function snap(){const{undo,...r}=G;G.undo.push(JSON.stringify(r));if(G.undo.length>80)G.undo.shift()}
+function x01Undo(){
+  if(!G.undo.length)return'Er is niets meer om terug te zetten.';
+  const u=G.undo;G=JSON.parse(u.pop());G.undo=u;
+  const p=curP();return`Gecorrigeerd. ${p.name} staat op ${p.rest-tSum()}.`;
+}
+function endTurn(bust,s,n){
+  const p=curP();
+  p.darts+=n;p.scored+=s;p.last=bust?'Bust':s;
+  (p.hist??=[]).unshift({d:G.turn.map(x=>x.l).join(' · '),s:bust?'Bust':s,out:!bust&&p.rest-s===0});if(p.hist.length>8)p.hist.pop();
+  if(!bust){p.rest-=s;if(s===180)p.c180++;else if(s>=140)p.c140++;else if(s>=100)p.c100++}
+  G.turn=[];
+  if(p.rest===0)return legWon(p,s);
+  const solo=G.players.length===1,prev=p.rest;
+  G.cur=(G.cur+1)%G.players.length;
+  const q=curP();
+  // Kort houden: zolang de app praat kan hij jou slechter verstaan
+  const fin=q.rest<=170&&checkout(q.rest,3)?' '+advice(q.rest,3):'';
+  return solo?`Nog ${q.rest}.${fin}`:`${q.name}, ${q.rest}.${fin}`;
+}
+function legWon(w,fin){
+  const legDarts=w.darts;
+  w.legs++;w.hi=Math.max(w.hi,fin);
+  for(const p of G.players){
+    const r=S.players[p.name]??=blankP();
+    r.legs++;
+    for(const k of['darts','scored','c180','c140','c100','dblAtt','dblHit'])r[k]+=p[k];
+    if(p===w){r.won++;r.hi=Math.max(r.hi,fin);r.best=r.best?Math.min(r.best,p.darts):p.darts}
+    S.sessions.push({d:Date.now(),type:'x01',name:p.name,sum:`${G.start}: gem. ${p.darts?(p.scored/p.darts*3).toFixed(1):0}, ${p.darts} pijlen${p===w?', gewonnen (uit '+fin+')':''}`,avg:p.darts?+(p.scored/p.darts*3).toFixed(1):0});
+    p.mDarts+=p.darts;p.mScored+=p.scored;
+    resetLeg(p);
+  }
+  save();G.undo=[];
+  const multi=G.players.length>1,stand=G.players.map(p=>`${p.name} ${p.legs}`).join(', ');
+  if(w.legs>=G.legsToWin){
+    G.over=true;
+    return `Game shot! ${w.name} gooit ${fin} uit in ${legDarts} pijlen${multi?' en wint de wedstrijd':''}. Gemiddelde ${(w.mScored/w.mDarts*3).toFixed(1)}.`;
+  }
+  G.legStarter=(G.legStarter+1)%G.players.length;G.cur=G.legStarter;
+  return `Game shot! Leg voor ${w.name}, ${fin} uit in ${legDarts} pijlen. Stand: ${stand}. ${curP().name} begint, ${G.start}.`;
+}
+function x01Darts(darts){
+  const lab=[];let out='';
+  for(const dt of darts){
+    snap();
+    const p=curP(),before=p.rest-tSum();
+    if(oneDart(before))p.dblAtt++;
+    G.turn.push(dt);lab.push(sp(dt.l));
+    const r=before-dt.v;
+    if(r<0||r===1||(r===0&&!dt.d)){out=`Bust! `+endTurn(true,0,G.turn.length);break}
+    if(r===0){p.dblHit++;out=endTurn(false,tSum(),G.turn.length);break}
+    if(G.turn.length===3){const s=tSum();out=`${s}. `+endTurn(false,s,3);break}
+  }
+  if(!out){const r=curP().rest-tSum();out=`Nog ${r}. ${advice(r,3-G.turn.length)}`}
+  return lab.join(', ')+'. '+out;
+}
+function x01Total(t){
+  if([163,166,169,172,173,175,176,178,179].includes(t))return`${t} kun je niet gooien met drie pijlen. Zeg het nog eens.`;
+  snap();const p=curP(),r=p.rest-t;
+  if(r<0||r===1)return `${t} is bust. `+endTurn(true,0,3);
+  if(r===0){p.dblAtt++;p.dblHit++}
+  return `${t}. `+endTurn(false,t,3);
+}
+// Zet de open beurt terug naar het begin (om hem als één totaal in te voeren)
+function reopen(){const n=G.turn.length;if(!n)return;let st;for(let i=0;i<n;i++)st=G.undo.pop();const u=G.undo;G=JSON.parse(st);G.undo=u}
+// "20 plus dubbel 7 is 34, 34 plus triple 14" = één beurt. Tussenstanden ("is 34", "34 plus …") tellen niet als pijl.
+function arith(low){
+  let t=(' '+low.toLowerCase()+' ');
+  if(!/\+|\bplus\b|=|\bis\b|\bmaakt\b|\bgeeft\b|\bwordt\b|\bsamen\b/.test(t))return null;
+  t=t.replace(/\+/g,' plus ').replace(/=/g,' is ').replace(/\b(maakt|geeft|wordt|samen|totaal)\b/g,' is ').replace(/[.,!?;:]/g,' ');
+  for(const[r,x]of FIX)t=t.replace(r,x);
+  for(const[r,x]of REPL)t=t.replace(r,x);
+  let mult=1,afterIs=false,carried=null;const darts=[],subs=new Set();
+  const mk=(n,m)=>({v:n*m,d:m===2,n,l:(m===3?'T':m===2?'D':'')+n});
+  for(let w of t.split(/\s+/).filter(Boolean)){
+    const m=w.match(/^([tds])(\d{1,2})$/);if(m){mult={t:3,d:2,s:1}[m[1]];w=m[2]}
+    if(w==='plus'||w==='en')continue;
+    if(w==='is'){afterIs=true;continue}
+    if(w==='T'){mult=3;continue}if(w==='D'){mult=2;continue}if(w==='S'){mult=1;continue}
+    if(w==='M'){darts.push({v:0,d:false,n:0,l:'Mis'});mult=1;afterIs=false;continue}
+    if(w==='B'){darts.push({v:50,d:true,n:'bull',l:'Bull'});mult=1;afterIs=false;continue}
+    const n=NUM[w]??(/^\d+$/.test(w)?+w:nlNum(w));if(n==null)continue;
+    if(afterIs){subs.add(n);afterIs=false;continue}                       // "is 34" = tussenstand
+    if(mult===1&&(subs.has(n)||(n>20&&n!==25&&n!==50))){if(!darts.length&&carried==null)carried=n;continue} // "34 plus …"
+    if(n===0){darts.push({v:0,d:false,n:0,l:'Mis'});mult=1;continue}
+    if(n===25||n===50){darts.push(mult===2||n===50?{v:50,d:true,n:'bull',l:'Bull'}:{v:25,d:false,n:'bull',l:'25'});mult=1;continue}
+    if(n<=20){darts.push(mk(n,mult));mult=1;continue}
+  }
+  if(!darts.length)return null;
+  return{darts,carried};
+}
+function arithTurn(ar){
+  let d=ar.darts;
+  if(G.turn.length){                                     // vervolg op een open beurt: tussenstand vooraan overslaan
+    if(d.length>1&&d[0].l===String(tSum()))d=d.slice(1);
+    return x01Darts(d);
+  }
+  if(ar.carried!=null){                                  // begin van de beurt gemist: tussenstand + rest als totaal
+    const t=ar.carried+d.reduce((a,b)=>a+b.v,0);
+    if(t<=180)return x01Total(t);
+  }
+  return x01Darts(d);
+}
+function standText(){return G.players.map(p=>`${p.name} ${p.rest}${G.legsToWin>1?`, ${p.legs} legs`:''}`).join('. ')+'.'}
+function gameHandle(low){
+  if(!G)return'Start eerst een spel. Zeg: nieuw spel.';
+  if(/correctie|ongedaan|\bterug\b|herstel/.test(low))return x01Undo();
+  if(G.over)return'De wedstrijd is klaar. Zeg nieuw spel.';
+  if(/\bstand\b|hoe staan|\bscores\b/.test(low))return standText();
+  if(/advies|wat moet ik/.test(low)){const p=curP(),r=p.rest-tSum();return`${p.name}, je staat op ${r}. ${advice(r,3-G.turn.length)}`}
+  const ar=arith(low);
+  if(ar)return arithTurn(ar);
+  const p=parse(low);
+  if(!p)return null;
+  if(p.err)return p.err+'. Zeg het nog eens.';
+  // Beurt staat open (bijv. na "20 plus dubbel 7"): één los pijl-getal = de volgende pijl, groter getal = totaal van de beurt
+  if(G.turn.length){
+    if(p.darts&&p.darts.length===1)return x01Darts(p.darts);
+    if(p.total!=null){if(p.total===tSum())return`Nog ${curP().rest-tSum()}.`;if(p.total>tSum()){reopen();return x01Total(p.total)}}
+  }
+  // Eén los getal (of "mis"/"nul") = de score van de hele beurt; daarna is de volgende speler.
+  if(p.darts&&p.darts.length===1&&/^(\d+|Mis)$/.test(p.darts[0].l))p.total=p.darts[0].v;
+  if(p.total!=null)return G.turn.length?'Zeg losse pijlen, of eerst klaar.':x01Total(p.total);
+  if(p.darts)return x01Darts(p.darts);
+  if(p.next&&G.turn.length){snap();const s=tSum();return`${s}. `+endTurn(false,s,G.turn.length)}
+  return null;
+}
+
+// ================= Training & spelletjes (meerdere spelers, om de beurt) =================
+const TT={clock:'Rond de klok',doubles:'Doubles',c121:'121 uitgooien',scoring:'Scoring T20',killer:'Killer'};
+const TRULES={
+ clock:'Raak je doel en ga door naar het volgende getal. <b>Dubbel</b> = één getal overslaan, <b>triple</b> = twee overslaan. <b>Alle 3 pijlen raak</b> = nog een beurt. Na het laatste getal nog <b>3 punten op de bull</b>: rood = 2, groen = 1. Zeg alleen wat je raakt: "20 en 19", "dubbel 18", of "twee vooruit". Niks geraakt: "mis".',
+ doubles:'Iedereen krijgt om de beurt een <b>willekeurige dubbel</b>. Raak je hem, dan krijg je een punt en een nieuwe dubbel; mis je, dan blijft hij staan. Zeg "raak", "2 raak", "dubbel 16" of "mis". Meeste punten na de laatste beurt wint.',
+ c121:'Begin op <b>121</b> en gooi uit (op een dubbel) binnen <b>9 pijlen</b>. Gelukt: volgend doel <b>+1</b>. Niet gelukt: doel <b>−1</b>. Gooi je uit in je eerste 3 pijlen, dan wordt dat je <b>bodem</b>: lager ga je niet meer. Zeg je beurtscore, bijv. "60". Hoogste doel na de laatste poging wint.',
+ scoring:'Mik elke beurt op <b>triple 20</b> en zeg je beurtscore, bijv. "100". Na de laatste beurt wint wie de <b>meeste punten</b> heeft. Ideaal om je gemiddelde op te krikken.',
+ killer:'Iedereen zegt eerst zijn <b>eigen getal</b>. Je begint met de <b>K</b>. Elke treffer in je eigen getal geeft een letter (dubbel 2, triple 3) tot <b>KILLER</b> compleet is. Dan ben je killer en haal je met treffers in andermans getal <b>letters weg</b>. Geen letters meer = uit. Wie overblijft, wint.'
+};
+let T=null;
+const TOPT=()=>S.set.topt??={clockDir:'down',dblRounds:10,c121Tries:10,scRounds:10};
+const rndDbl=()=>{const n=Math.floor(Math.random()*21)+1;return n===21?'bull':n};
+const NW={een:1,'één':1,twee:2,drie:3,vier:4,vijf:5,zes:6};
+const MISS=/\b(mis|mist|niks|niets|geen|nul|naast|klaar|volgende)\b/;
+const mulOf=d=>d.l[0]==='T'?3:d.l[0]==='D'?2:1;
+function startTrain(type){
+  if(T&&!T.done)finishTrain();
+  const o=TOPT();
+  let names=S.set.players.slice(0,8);if(!names.length)names=['Speler'];
+  if(type==='killer'&&names.length<2){show('home');return'Killer speel je met minstens twee spelers. Voeg nog een speler toe.'}
+  const list=o.clockDir==='up'?[...Array(20)].map((_,i)=>i+1):[...Array(20)].map((_,i)=>20-i);
+  T={type,cur:0,done:false,undo:[],winner:null,rounds:type==='doubles'?+o.dblRounds:type==='c121'?+o.c121Tries:type==='scoring'?+o.scRounds:0,
+     players:names.map((n,i)=>({name:n,col:PCOL[i%PCOL.length],hist:[],turns:0,darts:0,hits:0}))};
+  for(const p of T.players){
+    if(type==='clock')Object.assign(p,{list,idx:0,bull:0,fin:false});
+    if(type==='doubles')Object.assign(p,{tgt:rndDbl(),pts:0});
+    if(type==='c121')Object.assign(p,{level:121,base:121,rest:121,used:0,tries:0,ok:0});
+    if(type==='scoring')Object.assign(p,{scores:[],t20:0});
+    if(type==='killer')Object.assign(p,{num:null,lives:1,out:false});
+  }
+  show('train');
+  return `${TT[type]} gestart. ${tPrompt()}`;
+}
+const tCur=()=>T.players[T.cur];
+const clockTgt=p=>p.idx<p.list.length?p.list[p.idx]:'bull';
+function tPrompt(){
+  const p=tCur(),me=T.players.length>1?p.name+', ':'';
+  if(T.type==='clock')return me+(p.idx<p.list.length?`mik op ${p.list[p.idx]}.`:`bull, nog ${Math.max(0,3-p.bull)} punten.`);
+  if(T.type==='doubles')return me+`mik op ${p.tgt==='bull'?'de bull':'dubbel '+p.tgt}.`;
+  if(T.type==='c121')return me+`nog ${p.rest}.`;
+  if(T.type==='scoring')return me+`beurt ${p.turns+1} van ${T.rounds}.`;
+  if(T.type==='killer')return p.num==null?me+'gooi je eigen getal.':me+(p.lives>=6?'jij bent killer, val aan!':`raak je ${p.num}.`);
+}
+function snapT(){const{undo,...r}=T;T.undo.push(JSON.stringify(r));if(T.undo.length>80)T.undo.shift()}
+function undoT(){if(!T.undo.length)return'Er is niets meer om terug te zetten.';const u=T.undo;T=JSON.parse(u.pop());T.undo=u;return'Gecorrigeerd. '+tPrompt()}
+const pDone=q=>q.out||q.fin||(T.type==='c121'?q.tries>=T.rounds:T.rounds&&q.turns>=T.rounds);
+function afterTurn(msg,again){
+  let w=null;
+  if(T.type==='clock')w=T.players.find(q=>q.fin)||null;
+  if(T.type==='killer'&&T.players.every(q=>q.num!=null)){const a=T.players.filter(q=>!q.out);if(a.length<=1)w=a[0]||null}
+  if(w||T.players.every(pDone))return msg+' '+finishTrain(w);
+  if(!again){const n=T.players.length;for(let k=1;k<=n;k++){const i=(T.cur+k)%n;if(!pDone(T.players[i])){T.cur=i;break}}}
+  return msg+' '+(again?'Alles raak, nog een beurt! ':'')+tPrompt();
+}
+// Wat je noemt als pijlen; [] = niks geraakt; null = niet begrepen
+function turnDarts(low){
+  const p=parse(low);
+  if(p&&p.darts)return p.darts.filter(d=>d.l!=='Mis');
+  if(p&&p.total!=null)return null;
+  return MISS.test(low)?[]:null;
+}
+function hist(p,d,s,cls){p.hist.unshift({d,s,cls});if(p.hist.length>8)p.hist.pop()}
+
+// ---- Rond de klok ----
+function clockTurn(low){
+  const p=tCur(),lab=[];let hits=0,count3=false;
+  const v=low.match(/\b(\d|een|één|twee|drie|vier|vijf|zes)\s+(?:vooruit|verder|door|plekken)\b/);
+  const r=low.match(/\b(\d|een|één|twee|drie)\s+(?:keer\s+|pijlen?\s+)?raak\b/);
+  const step=m=>{p.idx=Math.min(p.list.length,p.idx+m)};
+  if(v){snapT();const n=NW[v[1]]??+v[1];step(n);lab.push(n+' vooruit')}
+  else if(r){snapT();hits=Math.min(3,NW[r[1]]??+r[1]);for(let i=0;i<hits;i++){if(clockTgt(p)==='bull')p.bull++;else step(1)}lab.push(hits+' raak');count3=hits===3}
+  else{
+    const darts=turnDarts(low);if(darts==null)return null;
+    snapT();
+    for(const d of darts.slice(0,3)){
+      const t=clockTgt(p);
+      if(t==='bull'){if(d.n==='bull'){p.bull+=d.v===50?2:1;hits++;lab.push(d.v===50?'Bull':'25')}}
+      else if(d.n===t){step(mulOf(d));hits++;lab.push(d.l)}
+      if(p.bull>=3)break;
+    }
+    count3=hits===3;
+    if(darts.length&&!hits){T.undo.pop();return`Dat is niet je doel. Je moet op ${clockTgt(p)}.`}
+  }
+  if(p.bull>=3)p.fin=true;
+  p.turns++;p.darts+=3;p.hits+=hits;
+  hist(p,lab.join(' · ')||'mis',p.fin?'🎯':(clockTgt(p)==='bull'?'Bull':'→ '+clockTgt(p)),hits||v?'':'bust');
+  return afterTurn(lab.length?lab.join(', ')+'.':'Mis.',count3&&!p.fin);
+}
+// ---- Doubles ----
+function dblTurn(low){
+  const p=tCur();let h;
+  const r=low.match(/\b(\d|een|één|twee|drie)\s+(?:keer\s+|pijlen?\s+)?raak\b/);
+  if(r)h=NW[r[1]]??+r[1];
+  else if(/\b(raak|hit|goed|ja|yes|binnen)\b/.test(low))h=1;
+  else{const d=turnDarts(low);if(d==null)return null;h=d.filter(x=>p.tgt==='bull'?x.v===50:(x.d&&x.n===p.tgt)).length}
+  h=Math.min(3,h);snapT();
+  const key=p.tgt,o=S.tr.dbl[key]??={att:0,hit:0};o.att+=3;o.hit+=h;
+  const lbl=p.tgt==='bull'?'Bull':'D'+p.tgt;
+  p.turns++;p.darts+=3;p.hits+=h;p.pts+=h;
+  hist(p,lbl,h?'✓'+(h>1?'×'+h:''):'✗',h?'':'bust');
+  if(h)p.tgt=rndDbl();
+  return afterTurn(h?`${lbl} raak!`:`${lbl} mis.`);
+}
+// ---- 121 uitgooien ----
+function c121Turn(low){
+  const p=tCur(),pr=parse(low);let tot=null,darts=null;
+  if(pr&&pr.err)return pr.err+'.';
+  if(pr&&pr.total!=null)tot=pr.total;
+  else if(pr&&pr.darts){if(pr.darts.length===1&&/^(\d+|Mis)$/.test(pr.darts[0].l))tot=pr.darts[0].v;else darts=pr.darts}
+  else if(MISS.test(low))tot=0;else return null;
+  if(tot!=null&&[163,166,169,172,173,175,176,178,179].includes(tot))return`${tot} kan niet met drie pijlen.`;
+  snapT();
+  let n=3,res,score;
+  if(darts){let rest=p.rest,k=0;res=null;
+    for(const d of darts.slice(0,3)){k++;const x=rest-d.v;if(x<0||x===1||(x===0&&!d.d)){res='bust';break}rest=x;if(!x){res='out';n=k;break}}
+    score=p.rest-rest;if(res!=='bust')p.rest=rest;}
+  else{const x=p.rest-tot;if(x<0||x===1)res='bust';else{p.rest=x;if(!x)res='out'}score=tot}
+  p.used+=n;p.darts+=n;p.turns++;
+  const lab=darts?darts.map(d=>d.l).join(' · '):'';
+  let msg;
+  if(res==='out'){p.ok++;if(p.used<=3)p.base=p.level;hist(p,`${p.level} uit (${p.used} pijlen)`,'🎯');p.level++;p.tries++;p.rest=p.level;p.used=0;msg=`Uitgegooid! Volgend doel ${p.level}.`}
+  else{
+    hist(p,lab,res==='bust'?'Bust':score,res==='bust'?'bust':'');
+    if(p.used>=9){hist(p,`${p.level} niet gelukt`,'✗','bust');p.level=Math.max(p.base,p.level-1);p.tries++;p.rest=p.level;p.used=0;msg=`Niet gelukt. Nieuw doel ${p.level}.`}
+    else msg=res==='bust'?'Bust.':`${score}.`;
+  }
+  return afterTurn(msg);
+}
+// ---- Scoring T20 ----
+function scTurn(low){
+  const p=tCur(),pr=parse(low);let tot,darts=null;
+  if(pr&&pr.err)return pr.err+'.';
+  if(pr&&pr.total!=null)tot=pr.total;
+  else if(pr&&pr.darts){darts=pr.darts.slice(0,3);tot=darts.length===1&&/^(\d+|Mis)$/.test(darts[0].l)?darts[0].v:darts.reduce((a,d)=>a+d.v,0);if(darts.length===1&&/^\d+$/.test(darts[0].l))darts=null}
+  else if(MISS.test(low))tot=0;else return null;
+  if(tot>180||[163,166,169,172,173,175,176,178,179].includes(tot))return`${tot} kan niet met drie pijlen.`;
+  snapT();
+  p.scores.push(tot);p.turns++;p.darts+=3;if(darts)p.t20+=darts.filter(d=>d.l==='T20').length;
+  hist(p,darts?darts.map(d=>d.l).join(' · '):'',tot);
+  return afterTurn(`${tot}.`);
+}
+// ---- Killer ----
+function killTurn(low){
+  const p=tCur();
+  if(p.num==null){
+    const pr=parse(low),d=pr&&pr.darts&&pr.darts.find(x=>typeof x.n==='number'&&x.n>=1);
+    if(!d)return null;
+    const o=T.players.find(q=>q.num===d.n);
+    if(o)return`${d.n} is al van ${o.name}. Gooi nog een keer.`;
+    snapT();p.num=d.n;hist(p,'eigen getal',d.n);
+    return afterTurn(`${p.name} heeft ${d.n}.`+(T.players.every(q=>q.num!=null)?' Iedereen heeft een getal, het spel begint!':''));
+  }
+  const darts=turnDarts(low);if(darts==null)return null;
+  snapT();const lab=[],ev=[];
+  for(const d of darts.slice(0,3)){
+    if(typeof d.n!=='number'||!d.n)continue;
+    const m=mulOf(d);
+    if(d.n===p.num){if(p.lives<6){p.lives=Math.min(6,p.lives+m);lab.push(d.l+' +'+m);if(p.lives===6)ev.push(p.name+' is KILLER!')}}
+    else{const o=T.players.find(q=>q.num===d.n&&!q.out);
+      if(o&&p.lives>=6){o.lives=Math.max(0,o.lives-m);lab.push(`${d.l} ${o.name} −${m}`);if(!o.lives){o.out=true;ev.push(o.name+' is uit!')}}}
+  }
+  p.turns++;p.darts+=3;
+  hist(p,lab.join(' · ')||'niks',p.lives>=6?'KILLER':'KILLER'.slice(0,p.lives),lab.length?'':'bust');
+  return afterTurn([lab.length?lab.join(', ')+'.':'Niks.',...ev].join(' '));
+}
+function finishTrain(w){
+  const t=T.type,tot=p=>p.scores.reduce((a,b)=>a+b,0),avg=p=>p.scores.length?tot(p)/p.scores.length:0;
+  if(!w&&T.players.length>1){
+    const val={clock:p=>p.idx*10+p.bull,doubles:p=>p.pts,c121:p=>p.level,scoring:tot,killer:p=>p.out?-1:p.lives}[t];
+    const best=[...T.players].sort((a,b)=>val(b)-val(a));if(val(best[0])>val(best[1]))w=best[0];
+  }
+  const sumOf=p=>t==='clock'?(p.fin?`rond in ${p.darts} pijlen`:`tot ${clockTgt(p)} gekomen`)
+    :t==='doubles'?`${p.pts} dubbels raak in ${p.darts} pijlen`
+    :t==='c121'?`doel ${p.level}, ${p.ok} van ${p.tries} gelukt`
+    :t==='scoring'?`${tot(p)} punten, gemiddelde ${avg(p).toFixed(1)}`
+    :p.out?'uit':'overgebleven';
+  for(const p of T.players){
+    if(!p.turns)continue;
+    if(t==='clock'&&p.fin)S.tr.clock.push(p.darts);
+    if(t==='scoring'&&p.scores.length)S.tr.scoring.push(+avg(p).toFixed(1));
+    if(t==='c121'){S.tr.c121.att+=p.tries;S.tr.c121.ok+=p.ok;S.tr.c121.level=p.level}
+    S.sessions.push({d:Date.now(),type:t,name:p.name,sum:sumOf(p)+(p===w?' – gewonnen':'')});
+  }
+  save();T.done=true;T.undo=[];T.winner=w?w.name:null;
+  T.sum=T.players.map(p=>(T.players.length>1?p.name+': ':'')+sumOf(p)).join(' · ');
+  return`${TT[t]} klaar! ${w&&T.players.length>1?w.name+' wint. ':''}${T.sum}.`;
+}
+function trainHandle(low){
+  if(/correctie|ongedaan|\bterug\b|herstel/.test(low))return undoT();
+  if(/advies|wat moet ik|\bstand\b/.test(low))return tPrompt();
+  return{clock:clockTurn,doubles:dblTurn,c121:c121Turn,scoring:scTurn,killer:killTurn}[T.type](low);
+}
+
+// ================= Statistiek =================
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const col=pc=>pc==null?'#24323f':`hsl(${Math.round(pc*120)} 55% 38%)`;
+function boardSVG(data){
+  const P=(r,a)=>`${(r*Math.cos(a)).toFixed(1)} ${(r*Math.sin(a)).toFixed(1)}`,rad=d=>d*Math.PI/180;
+  let s='<svg viewBox="-112 -112 224 224" class="dboard">';
+  ORDER.forEach((n,i)=>{
+    const a0=rad(i*18-99),a1=rad(i*18-81),am=rad(i*18-90),d=data[n],pc=d&&d.att?d.hit/d.att:null;
+    s+=`<path d="M${P(20,a0)} L${P(88,a0)} A88 88 0 0 1 ${P(88,a1)} L${P(20,a1)} A20 20 0 0 0 ${P(20,a0)}Z" fill="${col(pc)}" stroke="#0f1720"/>`;
+    s+=`<text x="${(100*Math.cos(am)).toFixed(1)}" y="${(100*Math.sin(am)).toFixed(1)}">${n}</text>`;
+    if(pc!=null)s+=`<text class="pc" x="${(62*Math.cos(am)).toFixed(1)}" y="${(62*Math.sin(am)).toFixed(1)}">${Math.round(pc*100)}</text>`;
+  });
+  const b=data.bull,bp=b&&b.att?b.hit/b.att:null;
+  s+=`<circle r="18" fill="${col(bp)}" stroke="#0f1720"/>`+(bp!=null?`<text class="pc">${Math.round(bp*100)}</text>`:'')+'</svg>';
+  return s;
+}
+function lineSVG(vals){
+  if(vals.length<2)return'<div class="mut">Nog te weinig gegevens voor een grafiek.</div>';
+  const mx=Math.max(...vals)*1.1||1,w=300,h=90,x=i=>(i/(vals.length-1)*w).toFixed(1),y=v=>(h-v/mx*h).toFixed(1);
+  return`<svg viewBox="-4 -4 ${w+8} ${h+8}" style="width:100%;height:110px"><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${vals.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="var(--acc)"/>`).join('')}</svg><div class="mut" style="font-size:12px">Laatste ${vals.length}: ${vals.join(' · ')}</div>`;
+}
+function renderStats(){
+  const pl=Object.entries(S.players);
+  let h='<div class="card"><div class="lbl">Spelers (X01)</div>';
+  h+=pl.length?`<table><tr><th>Naam</th><th>Legs</th><th>Gem.</th><th>Uitgooi</th><th>180</th><th>140+</th><th>100+</th><th>Hoogste uit</th><th>Beste leg</th></tr>${pl.map(([n,r])=>`<tr><td>${esc(n)}</td><td>${r.won}/${r.legs}</td><td>${r.darts?(r.scored/r.darts*3).toFixed(1):'–'}</td><td>${pct(r.dblHit,r.dblAtt)}</td><td>${r.c180}</td><td>${r.c140}</td><td>${r.c100}</td><td>${r.hi||'–'}</td><td>${r.best?r.best+' pijlen':'–'}</td></tr>`).join('')}</table>`:'<div class="mut">Nog geen legs gespeeld.</div>';
+  h+='</div>';
+  for(const[n]of pl){const v=S.sessions.filter(s=>s.type==='x01'&&s.name===n).slice(-20).map(s=>s.avg);h+=`<div class="card"><div class="lbl">Gemiddelde per leg – ${esc(n)}</div>${lineSVG(v)}</div>`}
+  h+=`<div class="boards"><div class="card"><div class="lbl">Rond de klok – raak %</div>${boardSVG(S.tr.segs)}</div><div class="card"><div class="lbl">Doubles – raak %</div>${boardSVG(S.tr.dbl)}</div></div>`;
+  const cl=S.tr.clock,sc=S.tr.scoring,c=S.tr.c121;
+  h+=`<div class="card"><div class="lbl">Training</div><table>
+   <tr><td>Rond de klok (beste)</td><td>${cl.length?Math.min(...cl)+' pijlen':'–'}</td></tr>
+   <tr><td>121 uitgooien</td><td>${c.ok}/${c.att} gelukt (${pct(c.ok,c.att)}), niveau ${c.level}</td></tr>
+   <tr><td>Scoring T20 (beste gem.)</td><td>${sc.length?Math.max(...sc):'–'}</td></tr></table></div>`;
+  if(sc.length>1)h+=`<div class="card"><div class="lbl">Scoring-training gemiddelde</div>${lineSVG(sc.slice(-20))}</div>`;
+  h+=`<div class="card"><div class="lbl">Geschiedenis</div>${S.sessions.length?'<table>'+S.sessions.slice(-40).reverse().map(s=>`<tr><td>${new Date(s.d).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})} ${esc(s.name||TT[s.type]||'')}</td><td>${esc(s.sum)}</td></tr>`).join('')+'</table>':'<div class="mut">Nog niets.</div>'}
+   <button id="csv" style="width:100%;margin-top:10px">⬇ Exporteer naar CSV (Excel)</button></div>`;
+  $('sbox').innerHTML=h;
+  $('csv').onclick=()=>{
+    const rows=[['datum','soort','speler','samenvatting','gemiddelde']].concat(S.sessions.map(s=>[new Date(s.d).toLocaleString('nl-NL'),TT[s.type]||'X01',s.name||'',s.sum,s.avg??'']));
+    const csv=rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='dartstem.csv';a.click();
+  };
+}
+function statSpeak(){
+  if(G&&!G.over){const p=curP(),d=p.mDarts+p.darts,s=p.mScored+p.scored;return`${p.name}, je gemiddelde deze wedstrijd is ${d?(s/d*3).toFixed(1):0}.`}
+  const pl=Object.entries(S.players);
+  if(!pl.length)return'Er zijn nog geen statistieken.';
+  return pl.map(([n,r])=>`${n}: gemiddelde ${r.darts?(r.scored/r.darts*3).toFixed(1):0}, uitgooi ${pct(r.dblHit,r.dblAtt).replace('%',' procent')}`).join('. ')+'.';
+}
+
+// ================= Scherm =================
+let view='home';
+const X01M=['501','301','701'];
+function show(v){
+  const wasPlay=view==='game'||view==='train',isPlay=v==='game'||v==='train';
+  if(wasPlay&&!isPlay&&listening)$('mic').click();      // microfoon uit als je het spel verlaat
+  view=v;
+  $('v-home').hidden=v!=='home';$('v-play').hidden=!isPlay;$('v-stats').hidden=v!=='stats';$('v-set').hidden=v!=='set';
+  $('x01').hidden=v!=='game';$('trn').hidden=v!=='train';
+  if(!isPlay){$('heard').textContent='Druk op Luister en zeg je score.';$('msg').textContent=''}
+  scrollTo(0,0);render();
+}
+const av=(name,col)=>`<span class="av" style="background:${col}">${esc((name[0]||'?').toUpperCase())}</span>`;
+const avgOf=p=>{const d=p.mDarts+p.darts,s=p.mScored+p.scored;return d?(s/d*3).toFixed(1):'–'};
+const legDots=p=>G.legsToWin>1?`<span class="lg">${[...Array(G.legsToWin)].map((_,i)=>`<span class="${i<p.legs?'on':''}"></span>`).join('')}</span>`:'<span></span>';
+const OPTS={
+  x01:{key:'legs',label:'Legs om te winnen',vals:[[1,'1'],[2,'2'],[3,'3'],[5,'5']]},
+  clock:{key:'clockDir',label:'Beginnen bij',vals:[['down','20 → 1'],['up','1 → 20']]},
+  doubles:{key:'dblRounds',label:'Beurten per speler',vals:[[5,'5'],[10,'10'],[20,'20']]},
+  c121:{key:'c121Tries',label:'Pogingen per speler',vals:[[5,'5'],[10,'10'],[20,'20']]},
+  scoring:{key:'scRounds',label:'Beurten per speler',vals:[[5,'5'],[10,'10'],[20,'20']]}
+};
+function renderHome(){
+  $('chips').innerHTML=S.set.players.map((n,i)=>`<span class="chip">${av(n,PCOL[i%PCOL.length])}${esc(n)}<button data-del="${i}" aria-label="Verwijder ${esc(n)}">×</button></span>`).join('');
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('sel',b.dataset.m===S.set.mode));
+  const x=X01M.includes(S.set.mode),m=x?'x01':S.set.mode,o=OPTS[m],cur=o&&(o.key==='legs'?S.set.legs:TOPT()[o.key]);
+  $('opts').innerHTML=(o?`<div class="sub">${o.label}</div><div class="seg">${o.vals.map(([v,l])=>`<button data-o="${o.key}" data-ov="${v}" class="${String(v)===String(cur)?'sel':''}">${l}</button>`).join('')}</div>`:'')
+    +(TRULES[m]?`<div class="rules">${TRULES[m]}</div>`:'');
+  $('go').textContent=x?'🎯 Start spel':'🎯 Start training';
+  const r=$('resume');
+  if(G&&!G.over){r.hidden=false;r.textContent=`▶ Verder met je ${G.start}-spel`}
+  else if(T&&!T.done){r.hidden=false;r.textContent=`▶ Verder met ${TT[T.type]}`}
+  else r.hidden=true;
+}
+function aimFor(r,k){
+  if(r<=1)return null;
+  const c=r<=170&&checkout(r,k);
+  if(c)return{route:c,sub:'uitgooien'};
+  if(r<=170)for(const g of [+S.set.pref*2,32,40,36,16,24,20,8,12,10,4])for(const a of SEGS)
+    if(a.p!==7&&r-a.v===g)return{route:[a.l],sub:`dan houd je ${g} over (D${g/2})`};
+  return{route:['T20'],sub:'scoren'};
+}
+function renderGame(){
+  $('tstop').hidden=true;
+  if(!G)return;
+  const leg=G.players.reduce((a,p)=>a+p.legs,0)+1,n=G.players.length,multi=n>1;
+  $('ptitle').textContent=`${G.start}`+(G.legsToWin>1?` · leg ${G.over?leg-1:leg} · first to ${G.legsToWin}`:'');
+  const ov=$('turn');ov.hidden=!G.over;
+  if(G.over){
+    const w=G.players.reduce((a,b)=>b.legs>a.legs?b:a);
+    ov.style.setProperty('--pc',w.col);
+    ov.innerHTML=`<div class="trophy">🏆</div><div class="who">${multi?esc(w.name)+' wint!':'Uitgegooid!'}</div>
+      <div class="info">Gemiddelde ${avgOf(w)}${w.hi?' · hoogste uitgooi '+w.hi:''}</div>
+      <div class="btns"><button class="p" data-a="again">Nog een keer</button><button data-a="menu">Naar menu</button></div>`;
+  }
+  const cols=$('cols');cols.dataset.n=n;cols.style.setProperty('--c',Math.min(n,4));
+  cols.innerHTML=G.players.map((p,i)=>{
+    const cur=i===G.cur&&!G.over,r=cur?p.rest-tSum():p.rest,k=cur?3-G.turn.length:3,aim=G.over?null:aimFor(r,k);
+    const hist=(p.hist||[]).slice(0,5);
+    return`<div class="card col ${cur?'cur':''}" style="--pc:${p.col}">
+      <div class="L"><div class="now">${cur&&multi?'▶ aan de beurt':''}</div>
+      <div class="ch">${av(p.name,p.col)}<span class="n">${esc(p.name)}</span></div>
+      ${G.legsToWin>1?legDots(p):''}
+      <div class="rest">${r}</div>
+      <div class="st">Gem. ${avgOf(p)} · ${p.mDarts+p.darts} pijlen</div>
+      ${cur&&G.turn.length?`<div class="darts">${[0,1,2].map(j=>`<div>${G.turn[j]?G.turn[j].l:''}</div>`).join('')}</div>`:''}</div>
+      <div class="R">${aim?`<div class="aim"><div class="lbl">Mik op</div><div class="route">${aim.route.map(esc).join(' · ')}</div><small>${aim.sub}</small></div>`:''}
+      <div class="hist"><div class="lbl">Laatste worpen</div>${hist.length?hist.map(h=>`<div class="h ${h.s==='Bust'?'bust':''}"><span>${esc(h.d||'')}${h.out?' 🎯':''}</span><b>${h.s}</b></div>`).join(''):'<div class="none">Nog niet gegooid</div>'}</div></div>
+    </div>`}).join('');
+}
+function renderTrain(){
+  if(!T)return;
+  const n=T.players.length,multi=n>1,t=T.type;
+  $('ptitle').textContent=TT[t]+(T.rounds?` · ${T.rounds} ${t==='c121'?'pogingen':'beurten'}`:'');
+  $('tstop').hidden=T.done;
+  const ov=$('tbanner');ov.hidden=!T.done;
+  if(T.done){
+    const w=T.players.find(p=>p.name===T.winner);
+    ov.style.setProperty('--pc',w?w.col:'var(--gold)');
+    ov.innerHTML=`<div class="trophy">${w&&multi?'🏆':'🎯'}</div><div class="who">${w&&multi?esc(w.name)+' wint!':TT[t]+' klaar'}</div>
+      <div class="info">${esc(T.sum)}</div>
+      <div class="btns"><button class="p" data-a="tagain">Nog een keer</button><button data-a="menu">Naar menu</button></div>`;
+  }
+  const cols=$('tcols');cols.dataset.n=n;cols.style.setProperty('--c',Math.min(n,4));
+  cols.innerHTML=T.players.map((p,i)=>{
+    const cur=i===T.cur&&!T.done;
+    let lbl='',big='',st='',extra='';
+    if(t==='clock'){
+      const tg=clockTgt(p);
+      lbl=p.fin?'Klaar':'Mik op';big=p.fin?'✓':tg==='bull'?'BULL':tg;
+      st=tg==='bull'?`Bull-punten ${p.bull}/3`:`nog ${p.list.length-p.idx} getallen + bull`;
+      extra=`<div class="prog"><i style="width:${Math.round((p.idx+Math.min(3,p.bull)/3)/(p.list.length+1)*100)}%"></i></div>`
+        +(tg==='bull'?`<div class="bulls">${[0,1,2].map(j=>`<span class="${j<p.bull?'on':''}"></span>`).join('')}</div>`:'')
+        +`<div class="aim"><small>${p.list[0]} → ${p.list[p.list.length-1]} → bull · ${p.darts} pijlen</small></div>`;
+    }
+    if(t==='doubles'){lbl='Mik op';big=p.tgt==='bull'?'BULL':'D'+p.tgt;st=`${p.pts} punten · beurt ${Math.min(p.turns+1,T.rounds)} van ${T.rounds}`;
+      extra=`<div class="aim"><div class="lbl">Raak</div><div class="route">${p.pts} / ${p.darts} pijlen</div><small>${pct(p.pts,p.darts)}</small></div>`}
+    if(t==='c121'){const a=aimFor(p.rest,3);lbl=`Doel ${p.level}`;big=p.rest;
+      st=`pijl ${p.used+1}–${p.used+3} van 9 · bodem ${p.base}`;
+      extra=`<div class="prog"><i style="width:${Math.round(p.used/9*100)}%;background:var(--red)"></i></div>`
+        +(a?`<div class="aim"><div class="lbl">Mik op</div><div class="route">${a.route.map(esc).join(' · ')}</div><small>${a.sub} · ${p.ok}/${p.tries} gelukt</small></div>`:'')}
+    if(t==='scoring'){const s=p.scores.reduce((a,b)=>a+b,0);lbl='Punten';big=s;
+      st=`beurt ${Math.min(p.turns+1,T.rounds)} van ${T.rounds} · gem. ${p.scores.length?(s/p.scores.length).toFixed(1):'–'}`;
+      extra=`<div class="aim"><div class="lbl">Mik op</div><div class="route">T20</div><small>hoogste beurt ${p.scores.length?Math.max(...p.scores):'–'}</small></div>`}
+    if(t==='killer'){lbl='Getal';big=p.num??'?';
+      st=p.out?'uit':p.num==null?'gooi je eigen getal':p.lives>=6?'🔪 KILLER – val aan!':`nog ${6-p.lives} treffers tot killer`;
+      extra=`<div class="kl">${[...'KILLER'].map((c,j)=>`<span class="${j<p.lives?'on':''}">${c}</span>`).join('')}</div>`}
+    const ai=extra.indexOf('<div class="aim">'),left=ai<0?extra:extra.slice(0,ai),right=ai<0?'':extra.slice(ai);
+    const hs=p.hist.slice(0,5);
+    return`<div class="card col ${cur?'cur':''} ${p.out?'out':''} ${t==='killer'&&p.lives>=6&&!p.out?'killer':''}" style="--pc:${p.col}">
+      <div class="L"><div class="now">${cur&&multi?'▶ aan de beurt':''}</div>
+      <div class="ch">${av(p.name,p.col)}<span class="n">${esc(p.name)}</span></div>
+      <div class="tl">${lbl}</div>
+      <div class="rest">${big}</div>
+      <div class="st">${st}</div>
+      ${left}</div>
+      <div class="R">${right}
+      <div class="hist"><div class="lbl">Laatste beurten</div>${hs.length?hs.map(h=>`<div class="h ${h.cls||''}"><span>${esc(h.d||'')}</span><b>${esc(h.s)}</b></div>`).join(''):'<div class="none">Nog niet gegooid</div>'}</div></div>
+    </div>`}).join('');
+}
+function render(){
+  if(view==='home')renderHome();
+  if(view==='game')renderGame();
+  if(view==='train')renderTrain();
+  if(view==='stats')renderStats();
+}
+function log(){}
+
+// ================= Invoer =================
+function handle(raw,typed){
+  let low=raw.trim().toLowerCase();if(!low)return;
+  if(S.set.wake&&!typed){const m=low.match(/^\s*(dart|darts|dartstem)\b[\s,]*/);if(!m)return;low=low.slice(m[0].length)}
+  $('heard').textContent='“'+raw.trim()+'”';
+  if(/start training|training starten|begin training|\btraining\b.*(klok|dubbel|double|121|scor)|\b(start|speel|begin)\b.*\bkiller\b/.test(low)){
+    const t=/killer/.test(low)?'killer':/klok|rond/.test(low)?'clock':/dubbel|double/.test(low)?'doubles':/121|honderdeenentwintig/.test(low)?'c121':/scor|twintig|t20/.test(low)?'scoring':null;
+    return say(t?startTrain(t):'Welke training? Rond de klok, doubles, 121, scoring of killer.');
+  }
+  if(/stop training|einde training|training stoppen/.test(low))return say(T&&!T.done?finishTrain():'Er loopt geen training.');
+  if(/nieuw spel|nieuwe wedstrijd|nieuwe leg|opnieuw/.test(low))return say(newMatch());
+  if(/statistiek|mijn gemiddelde|hoe gaat het/.test(low))return say(statSpeak());
+  if(view==='train'&&T&&!T.done)return say(trainHandle(low));
+  if(view!=='game'&&G)show('game');
+  // Meerdere getallen in één zin ("16 17 18") = meerdere beurten na elkaar
+  const parts=G&&!G.over&&!G.turn.length&&!/correctie|ongedaan|\bterug\b|herstel|\bstand\b|advies/.test(low)&&!arith(low)?splitTurns(low):null;
+  if(parts){let out=null;for(const x of parts){if(G.over)break;out=gameHandle(x)??out}return say(out)}
+  say(gameHandle(low));
+}
+// Zet een zin om naar losse getallen (null als er triple/dubbel/bull in staat = losse pijlen)
+function toNums(low){
+  let t=(' '+low.toLowerCase()+' ').replace(/[.,!?;:]/g,' ');
+  for(const[r,s]of FIX)t=t.replace(r,s);
+  for(const[r,s]of REPL)t=t.replace(r,s);
+  const w=t.split(/\s+/).filter(Boolean),out=[];
+  if(w.some(x=>/^(T|D|S|B)$|^[tds]\d{1,2}$/.test(x)))return null;
+  for(const x of w){if(x==='M'){out.push(0);continue}const n=NUM[x]??(/^\d+$/.test(x)?+x:nlNum(x));if(n!=null)out.push(n)}
+  return out;
+}
+function splitTurns(low){const n=toNums(low);return n&&n.length>1?n.map(String):null}
+
+// ================= Spraak =================
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,speaking=false;
+function say(t){
+  render();
+  if(!t)return;
+  $('msg').textContent=t;log(t);
+  if(!S.set.speak||!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='nl-NL';u.rate=+S.set.rate||1;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('nl'));if(v)u.voice=v;
+  // De microfoon blijft aan. Wat binnenkomt terwijl de app praat, wordt alleen genegeerd als het de app zelf is (echo).
+  lastSaid=t;
+  u.onstart=()=>{speaking=true};
+  u.onend=u.onerror=()=>{speaking=false;quietUntil=Date.now()+350};
+  speechSynthesis.speak(u);
+}
+let quietUntil=0,lastSaid='';
+// Is dit wat de app net zelf zei (via de speakers opgepikt)?
+function isEcho(text){
+  const said=lastSaid.toLowerCase(),n=toNums(text);
+  if(n&&n.length){const s=new Set(toNums(said)||[]);return n.every(x=>s.has(x))}
+  return !understood(text)||said.includes(text.toLowerCase().trim());
+}
+function understood(text){
+  let low=text.toLowerCase();
+  if(S.set.wake){const m=low.match(/^\s*(dart|darts|dartstem)\b[\s,]*/);if(!m)return false;low=low.slice(m[0].length)}
+  if(/correctie|ongedaan|\bterug\b|herstel|\bstand\b|advies|nieuw spel|training|statistiek|klaar|volgende/.test(low))return true;
+  if(view==='train'&&T&&!T.done&&/raak|vooruit|verder|\bmis\b|niks|niets|\bgeen\b|klaar|volgende/.test(low))return true;
+  if(view!=='train'&&arith(low))return true;
+  const p=parse(low);
+  if(!p||p.err)return false;
+  const v=p.total??(p.darts&&p.darts.length===1?p.darts[0].v:null);
+  return !(v!=null&&[163,166,169,172,173,175,176,178,179].includes(v));
+}
+function startRec(){if(rec&&listening){try{rec.start()}catch(e){}}}
+if(SR){
+  rec=new SR();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=6;
+  rec.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i];
+      const busy=speaking||Date.now()<=quietUntil;
+      if(!r.isFinal){if(!busy)$('heard').textContent='🎙️ '+r[0].transcript+' …';continue}
+      // Chrome geeft meerdere gokken: kies de eerste die als score of commando klopt
+      const alts=[...r].map(a=>a.transcript.trim()).filter(Boolean);
+      const best=alts.find(understood)||alts[0];
+      if(busy){if(!best||isEcho(best))continue;speechSynthesis.cancel();speaking=false}   // jij praat door de app heen: app stopt
+      if(best)handle(best);
+      if(alts.length>1)$('heard').title='Andere gokken: '+alts.join(' | ');
+    }
+  };
+  rec.onend=()=>{if(listening)setTimeout(startRec,250)};
+  rec.onerror=e=>{
+    if(e.error==='no-speech'||e.error==='aborted')return;
+    const why={'not-allowed':'Ik heb geen toegang tot de microfoon. Klik op het slotje links van het adres en zet Microfoon op Toestaan.',
+      'service-not-allowed':'Chrome staat spraakherkenning niet toe op deze pagina.',
+      'audio-capture':'Ik vind geen microfoon. Kijk of je microfoon is aangesloten en aan staat in Windows.',
+      'network':'Spraakherkenning heeft internet nodig en kan Google niet bereiken.',
+      'language-not-supported':'Nederlands wordt niet ondersteund door deze spraakherkenning.'}[e.error]||('Fout bij luisteren: '+e.error);
+    if(e.error!=='network')setMic(false);
+    say(why);
+  };
+  rec.onstart=()=>{$('heard').textContent='🎙️ Luistert… zeg je worp'};
+  rec.onspeechstart=()=>{$('heard').textContent='🎙️ Ik hoor je…'};
+}
+function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').textContent=on?'⏹ Stop':'🎤 Luister'}
+$('mic').onclick=()=>{
+  if(S.set.engine==='whisper'){
+    setMic(!listening);
+    if(listening)startWhisper();else stopWhisper();
+    return;
+  }
+  if(!SR)return say('Spraakherkenning werkt niet in deze browser. Gebruik Google Chrome, of typ hieronder.');
+  setMic(!listening);
+  if(listening)startRec();
+  if(listening)say(G&&!G.over&&view==='game'?`Ik luister. ${curP().name}, je staat op ${curP().rest-tSum()}.`:'Ik luister.');
+  else try{rec.abort()}catch(e){}
+};
+// Wake Lock: scherm aan houden tijdens het luisteren
+let wl=null;document.addEventListener('click',async()=>{try{if(!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');wl&&wl.addEventListener('release',()=>wl=null)}catch(e){}});
+
+// ================= Knoppen =================
+// Startpagina
+function addPlayer(){
+  const el=$('pname'),n=el.value.trim().replace(/\s+/g,' ');
+  if(!n)return el.focus();
+  if(S.set.players.length>=8)return alert('Maximaal 8 spelers.');
+  if(S.set.players.some(x=>x.toLowerCase()===n.toLowerCase()))return el.select();
+  S.set.players.push(n);S.set.names=S.set.players.join(', ');save();el.value='';el.focus();render();
+}
+$('padd').onclick=addPlayer;
+$('pname').onkeydown=e=>{if(e.key==='Enter')addPlayer()};
+$('chips').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;S.set.players.splice(+b.dataset.del,1);S.set.names=S.set.players.join(', ');save();render()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.set.mode=b.dataset.m;if(X01M.includes(b.dataset.m))S.set.start=+b.dataset.m;save();render()});
+$('opts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const v=/^\d+$/.test(b.dataset.ov)?+b.dataset.ov:b.dataset.ov;if(b.dataset.o==='legs')S.set.legs=v;else TOPT()[b.dataset.o]=v;save();render()};
+$('go').onclick=()=>{
+  if($('pname').value.trim())addPlayer();
+  if(S.set.mode==='killer'&&S.set.players.length<2)return alert('Killer speel je met minstens twee spelers. Voeg eerst nog een speler toe.');
+  say(X01M.includes(S.set.mode)?newMatch():startTrain(S.set.mode));
+};
+$('resume').onclick=()=>show(G&&!G.over?'game':'train');
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
+// Spelscherm
+$('menu').onclick=()=>show('home');
+$('undo').onclick=()=>say(view==='train'?(T&&!T.done?undoT():null):(G?x01Undo():null));
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]');if(!a)return;
+  ({again:()=>say(newMatch()),tagain:()=>say(startTrain(T.type)),menu:()=>show('home'),
+    tstop:()=>say(T&&!T.done?finishTrain():'Er loopt geen training.')})[a.dataset.a]?.();
+});
+$('txt').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.value=''}};
+$('s-pref').innerHTML=DBASE.slice().sort((a,b)=>b-a).map(n=>`<option value="${n}">D${n} (${n*2})</option>`).join('');
+const bindSet=(id,key,prop='value',cast=x=>x)=>{const el=$(id);el[prop]=S.set[key];el.onchange=()=>{S.set[key]=cast(el[prop]);save();buildFIN();render()}};
+bindSet('s-wake','wake','checked');bindSet('s-speak','speak','checked');bindSet('s-rate','rate','value',Number);bindSet('s-pref','pref','value',Number);
+$('reset').onclick=()=>{if(confirm('Weet je zeker dat je alle statistieken wilt wissen? Dit kan niet ongedaan worden.')){S.players={};S.sessions=[];S.tr={segs:{},dbl:{},c121:{level:121,att:0,ok:0},clock:[],scoring:[]};save();say('Statistieken gewist.')}};
+// ================= Uiterlijk =================
+(function drawBoard(){
+  const P=(r,a)=>`${(r*Math.cos(a)).toFixed(2)} ${(r*Math.sin(a)).toFixed(2)}`,rad=d=>d*Math.PI/180;
+  const ring=(r0,r1,a0,a1,f)=>`<path d="M${P(r0,a0)} L${P(r1,a0)} A${r1} ${r1} 0 0 1 ${P(r1,a1)} L${P(r0,a1)} A${r0} ${r0} 0 0 0 ${P(r0,a0)}Z" fill="${f}" stroke="#c9c9c9" stroke-width=".6"/>`;
+  let s='<circle r="168" fill="#111"/>';
+  ORDER.forEach((n,i)=>{
+    const a0=rad(i*18-99),a1=rad(i*18-81),am=rad(i*18-90),even=i%2===0;
+    const single=even?'#151515':'#efe3c2',color=even?'#e0393e':'#2fb36b';
+    s+=ring(16,99,a0,a1,single)+ring(99,107,a0,a1,color)+ring(107,162,a0,a1,single)+ring(162,170,a0,a1,color);
+    s+=`<text x="${(185*Math.cos(am)).toFixed(1)}" y="${(185*Math.sin(am)).toFixed(1)}" fill="#f5efe0" font-size="18" font-family="Bebas Neue,Impact" text-anchor="middle" dominant-baseline="middle">${n}</text>`;
+  });
+  s+='<circle r="16" fill="#2fb36b" stroke="#c9c9c9" stroke-width=".6"/><circle r="6.4" fill="#e0393e"/>';
+  $('bgboard').setAttribute('viewBox','-200 -200 400 400');$('bgboard').innerHTML=s;
+})();
+const _say=say;
+say=function(t){
+  _say(t);
+  if(t&&/game shot/i.test(t)){const g=$('gs');g.classList.remove('show');void g.offsetWidth;g.classList.add('show')}
+  const el=document.querySelector('#v-play:not([hidden]) .col.cur .rest, #v-play:not([hidden]) #tbox .big');if(el&&t){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+};
+// ================= Whisper (draait in Chrome zelf) =================
+// Model wordt één keer gedownload en daarna door Chrome bewaard. Opnemen start vanzelf als je praat.
+const W={asr:null,loading:null,stream:null,ctx:null,proc:null,queue:Promise.resolve()};
+async function loadWhisper(){
+  if(W.asr)return W.asr;
+  if(W.loading)return W.loading;
+  const model={tiny:'Xenova/whisper-tiny',base:'Xenova/whisper-base',small:'Xenova/whisper-small'}[S.set.model]||'Xenova/whisper-base';
+  W.loading=(async()=>{
+    $('heard').textContent='⏳ Whisper laden…';
+    const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');
+    const progress_callback=p=>{if(p.status==='progress'&&/\.onnx$/.test(p.file||''))$('heard').textContent=`⏳ Whisper downloaden (alleen de eerste keer): ${Math.round(p.progress)}%`};
+    let asr;
+    // Eerst de videochip (WebGPU, ±8x sneller), anders de processor
+    if(navigator.gpu){try{asr=await pipeline('automatic-speech-recognition',model,{device:'webgpu',dtype:{encoder_model:'fp32',decoder_model_merged:'q4'},progress_callback})}catch(e){console.warn('WebGPU lukt niet, terug naar WASM',e)}}
+    if(!asr)asr=await pipeline('automatic-speech-recognition',model,{dtype:'q8',device:'wasm',progress_callback});
+    $('heard').textContent='⏳ Whisper opwarmen…';
+    await asr(new Float32Array(16000),{language:'dutch',task:'transcribe',max_new_tokens:4});
+    W.asr=asr;$('heard').textContent='✅ Whisper klaar';return asr;
+  })();
+  try{return await W.loading}catch(e){W.loading=null;throw e}
+}
+async function startWhisper(){
+  try{await loadWhisper()}catch(e){setMic(false);return say('Whisper kon niet laden. Heb je internet voor de eerste download? '+(e.message||e))}
+  if(!listening)return;
+  try{W.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
+  catch(e){setMic(false);return say('Ik heb geen toegang tot de microfoon. Klik op het slotje links van het adres en zet Microfoon op Toestaan.')}
+  W.ctx=new AudioContext({sampleRate:16000});
+  const src=W.ctx.createMediaStreamSource(W.stream),FR=1024,SPS=16000;
+  W.proc=W.ctx.createScriptProcessor(FR,1,1);
+  let floor=0.004,buf=[],pre=[],talking=false,silent=0;
+  W.proc.onaudioprocess=e=>{
+    if(!listening)return;
+    const x=new Float32Array(e.inputBuffer.getChannelData(0));
+    let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];
+    const rms=Math.sqrt(s/x.length),blocked=speaking||Date.now()<=quietUntil;
+    if(!talking){
+      floor=floor*0.97+rms*0.03;                 // achtergrondgeluid bijhouden
+      pre.push(x);if(pre.length>6)pre.shift();    // ~0,4 s vóór het praten bewaren
+      if(!blocked&&rms>Math.max(0.012,floor*3.2)){talking=true;buf=pre.slice();silent=0;$('heard').textContent='🎙️ Ik hoor je…'}
+    }else{
+      buf.push(x);
+      silent=rms<Math.max(0.008,floor*2)?silent+1:0;
+      const dur=buf.length*FR/SPS;
+      if(silent>=11||dur>7){                      // ~0,7 s stil = klaar met praten
+        talking=false;const parts=buf;buf=[];pre=[];
+        if(dur>0.45&&!blocked)transcribe(parts);
+      }
+    }
+  };
+  src.connect(W.proc);W.proc.connect(W.ctx.destination);
+  say(G&&!G.over&&view==='game'?`Whisper luistert. ${curP().name}, je staat op ${curP().rest-tSum()}.`:'Whisper luistert.');
+}
+function stopWhisper(){
+  try{W.proc&&W.proc.disconnect()}catch(e){}
+  try{W.ctx&&W.ctx.close()}catch(e){}
+  try{W.stream&&W.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  W.proc=W.ctx=W.stream=null;
+}
+function transcribe(parts){
+  const n=parts.reduce((a,p)=>a+p.length,0),audio=new Float32Array(n);let o=0;
+  for(const p of parts){audio.set(p,o);o+=p.length}
+  W.queue=W.queue.then(async()=>{
+    $('heard').textContent='⏳ Verwerken…';
+    const r=await W.asr(audio,{language:'dutch',task:'transcribe',max_new_tokens:16});
+    const t=(r.text||'').trim();
+    if(!t){$('heard').textContent='🎙️ Luistert…';return}
+    if(understood(t))handle(t);
+    else $('heard').textContent='“'+t+'” – niet als score herkend';
+  }).catch(e=>{console.error(e);$('heard').textContent='Whisper-fout: '+(e.message||e)});
+}
+$('s-engine').value=S.set.engine;$('s-model').value=S.set.model;
+$('s-engine').onchange=()=>{if(listening){setMic(false);stopWhisper();try{rec&&rec.abort()}catch(e){}}S.set.engine=$('s-engine').value;save()};
+$('s-model').onchange=()=>{S.set.model=$('s-model').value;save();W.asr=null;W.loading=null};
+
+// ================= Wispr-modus =================
+// Wispr Flow typt wat je zegt in het veld waar de cursor staat. Zodra de tekst even stilstaat, verwerken we hem.
+let wtimer=null;
+function wisprUI(){
+  const on=!!S.set.wispr,el=$('txt');
+  el.classList.toggle('wispr',on);
+  el.placeholder=on?'🎙️ Wispr: houd je Wispr-toets vast en zeg je score':'Of typ hier je beurtscore, bijv. 85';
+  if(on&&document.activeElement?.tagName!=='INPUT'&&document.activeElement?.tagName!=='SELECT')el.focus({preventScroll:true});
+}
+$('txt').addEventListener('input',e=>{
+  if(!S.set.wispr)return;
+  clearTimeout(wtimer);
+  wtimer=setTimeout(()=>{
+    const v=e.target.value.trim();if(!v)return;
+    e.target.value='';
+    if(understood(v))handle(v,true);
+    else{$('heard').textContent='“'+v+'”';say(`Niet begrepen: ${v}. Zeg het nog eens.`)}
+    wisprUI();
+  },900);
+});
+// Na elke klik op een knop de cursor terug in het typveld zetten, zodat Wispr daar typt
+document.addEventListener('click',e=>{if(S.set.wispr&&e.target.closest('button'))setTimeout(wisprUI,50)});
+$('s-wispr').checked=S.set.wispr;
+$('s-wispr').onchange=()=>{S.set.wispr=$('s-wispr').checked;save();wisprUI()};
+wisprUI();
+buildFIN();render();
+// Installeerbaar en offline bruikbaar (alleen op de echte https-site)
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
