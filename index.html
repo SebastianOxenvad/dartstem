@@ -155,6 +155,7 @@ th{color:var(--mut);font-weight:600}
 .dboard .pc{font-size:7px;fill:#fff}
 .help{font-size:13px;color:var(--mut);line-height:1.6}
 
+#logBox{width:100%;height:180px;margin-top:8px;font:12px/1.4 Consolas,monospace;background:rgba(0,0,0,.4);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px}
 /* ---------- Telefoon ---------- */
 html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 @media(max-width:560px){
@@ -272,6 +273,11 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
     <b>Training:</b> "raak mis raak" · "2 raak" · of gewoon wat je gooide · "stop training"<br>
     <b>Overal:</b> "statistiek" · "correctie"<br>
     Werkt het best in Google Chrome. Alles wordt alleen op dit apparaat bewaard.
+  </div>
+  <div class="card"><div class="lbl">Spraaklog</div>
+    <div class="help" id="logInfo"></div>
+    <div class="row" style="margin-top:8px"><button id="logCopy">📋 Kopieer spraaklog</button><button id="logClear">Wis log</button></div>
+    <textarea id="logBox" readonly hidden></textarea>
   </div>
   <button id="reset" style="width:100%;background:#4a2326">Alle statistieken wissen</button>
 </section>
@@ -895,11 +901,43 @@ function render(){
   if(view==='game')renderGame();
   if(view==='train')renderTrain();
   if(view==='stats')renderStats();
+  if(view==='set')logInfo();
 }
 function log(){}
 
 // ================= Invoer =================
-function handle(raw,typed){
+// ================= Spraaklog =================
+// Bewaart per zin: wat de app hoorde, andere gokken, wat hij deed en of je daarna corrigeerde. Blijft op dit apparaat.
+const LKEY='dartstem-log';
+let VLOG;try{VLOG=JSON.parse(localStorage.getItem(LKEY))||[]}catch(e){VLOG=[]}
+let lastMsg=null;
+function vsave(){try{localStorage.setItem(LKEY,JSON.stringify(VLOG))}catch(e){}}
+function vctx(){
+  if(view==='train'&&T)return TT[T.type]+(T.done?'':' · '+tCur().name);
+  if(G&&(view==='game'||view==='home'))return G.start+(G.over?'':' · '+curP().name+' '+(curP().rest-tSum()));
+  return view;
+}
+function vlog(src,h,alts,r){
+  const e={d:Date.now(),k:vctx(),s:src,h:String(h).trim()};
+  if(alts){const o=alts.filter(x=>x!==e.h).slice(0,5);if(o.length)e.a=o}
+  if(r)e.r=r;
+  VLOG.push(e);if(VLOG.length>600)VLOG.splice(0,VLOG.length-600);vsave();return e;
+}
+function markPrev(e){for(let i=VLOG.indexOf(e)-1;i>=0;i--){const x=VLOG[i];if(x.u)continue;if(x.r&&!/^\(/.test(x.r)){x.c=true;break}}}
+function logText(){
+  const f=d=>new Date(d).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const dev=(navigator.userAgent.match(/iPhone|iPad|Android|Windows|Macintosh/)||[''])[0];
+  return`DartStem spraaklog · ${new Date().toLocaleString('nl-NL')} · herkenning: ${S.set.engine}${S.set.engine==='whisper'?' ('+S.set.model+')':''} · ${dev} · ${VLOG.length} regels\n`
+    +VLOG.map(e=>`${f(e.d)} [${e.k}] ${e.s}: "${e.h}"${e.a?' (ook: '+e.a.map(x=>'"'+x+'"').join(' | ')+')':''} → ${e.r||''}${e.c?'   ✗ GECORRIGEERD':''}`).join('\n');
+}
+function logInfo(){const c=VLOG.filter(e=>e.c).length;$('logInfo').textContent=`${VLOG.length} zinnen bewaard, waarvan ${c} gecorrigeerd. Kopieer na een potje en plak het in de chat bij Claude, dan zie ik wat er misging.`}
+function handle(raw,typed,src,alts){
+  const e=vlog(src||(typed?'typ':'spraak'),raw,alts);
+  if(/correctie|ongedaan|\bterug\b|herstel/.test(String(raw).toLowerCase())){e.u=true;markPrev(e)}
+  lastMsg=null;
+  try{handle0(raw,typed)}finally{e.r=lastMsg||'(niets gedaan)';vsave()}
+}
+function handle0(raw,typed){
   let low=raw.trim().toLowerCase();if(!low)return;
   if(S.set.wake&&!typed){const m=low.match(/^\s*(dart|darts|dartstem)\b[\s,]*/);if(!m)return;low=low.slice(m[0].length)}
   $('heard').textContent='“'+raw.trim()+'”';
@@ -935,7 +973,7 @@ let rec=null,listening=false,speaking=false;
 function say(t){
   render();
   if(!t)return;
-  $('msg').textContent=t;log(t);
+  $('msg').textContent=t;lastMsg=t;
   if(!S.set.speak||!window.speechSynthesis)return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);u.lang='nl-NL';u.rate=+S.set.rate||1;
@@ -975,8 +1013,8 @@ if(SR){
       // Chrome geeft meerdere gokken: kies de eerste die als score of commando klopt
       const alts=[...r].map(a=>a.transcript.trim()).filter(Boolean);
       const best=alts.find(understood)||alts[0];
-      if(busy){if(!best||isEcho(best))continue;speechSynthesis.cancel();speaking=false}   // jij praat door de app heen: app stopt
-      if(best)handle(best);
+      if(busy){if(!best||isEcho(best)){if(best)vlog('chrome',best,alts,'(genegeerd: app praatte)');continue}speechSynthesis.cancel();speaking=false}   // jij praat door de app heen: app stopt
+      if(best)handle(best,false,'chrome',alts);
       if(alts.length>1)$('heard').title='Andere gokken: '+alts.join(' | ');
     }
   };
@@ -1034,7 +1072,16 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v)
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
 // Spelscherm
 $('menu').onclick=()=>show('home');
-$('undo').onclick=()=>say(view==='train'?(T&&!T.done?undoT():null):(G?x01Undo():null));
+$('undo').onclick=()=>{const e=vlog('knop','Correctie-knop');e.u=true;markPrev(e);lastMsg=null;
+  say(view==='train'?(T&&!T.done?undoT():null):(G?x01Undo():null));e.r=lastMsg||'(niets)';vsave()};
+$('logCopy').onclick=async()=>{
+  const t=logText(),b=$('logCopy'),box=$('logBox');
+  box.value=t;
+  try{await navigator.clipboard.writeText(t);b.textContent='✓ Gekopieerd – plak het in de chat';box.hidden=true}
+  catch(e){box.hidden=false;box.focus();box.select();b.textContent='Selecteer de tekst hieronder en kopieer'}
+  setTimeout(()=>b.textContent='📋 Kopieer spraaklog',4000);
+};
+$('logClear').onclick=()=>{if(confirm('Spraaklog wissen?')){VLOG=[];vsave();$('logBox').hidden=true;logInfo()}};
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-a]');if(!a)return;
   ({again:()=>say(newMatch()),tagain:()=>say(startTrain(T.type)),menu:()=>show('home'),
@@ -1131,8 +1178,8 @@ function transcribe(parts){
     const r=await W.asr(audio,{language:'dutch',task:'transcribe',max_new_tokens:16});
     const t=(r.text||'').trim();
     if(!t){$('heard').textContent='🎙️ Luistert…';return}
-    if(understood(t))handle(t);
-    else $('heard').textContent='“'+t+'” – niet als score herkend';
+    if(understood(t))handle(t,false,'whisper');
+    else{$('heard').textContent='“'+t+'” – niet als score herkend';vlog('whisper',t,null,'(niet herkend)')}
   }).catch(e=>{console.error(e);$('heard').textContent='Whisper-fout: '+(e.message||e)});
 }
 $('s-engine').value=S.set.engine;$('s-model').value=S.set.model;
@@ -1154,8 +1201,8 @@ $('txt').addEventListener('input',e=>{
   wtimer=setTimeout(()=>{
     const v=e.target.value.trim();if(!v)return;
     e.target.value='';
-    if(understood(v))handle(v,true);
-    else{$('heard').textContent='“'+v+'”';say(`Niet begrepen: ${v}. Zeg het nog eens.`)}
+    if(understood(v))handle(v,true,'wispr');
+    else{$('heard').textContent='“'+v+'”';vlog('wispr',v,null,'(niet begrepen)');say(`Niet begrepen: ${v}. Zeg het nog eens.`)}
     wisprUI();
   },900);
 });
