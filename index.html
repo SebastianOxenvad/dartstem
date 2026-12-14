@@ -300,7 +300,7 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
     <label>Favoriete dubbel (voor uitgooi-advies)<select id="s-pref"></select></label>
   </div>
   <div class="card help">
-    <b>Spel:</b> zeg de score van je hele beurt, bijv. "85" of "mis" — daarna is de volgende speler · "correctie" · "advies" · "stand" · "nieuw spel"<br>
+    <b>Spel:</b> zeg de score van je hele beurt, bijv. "85", "mis" of "bust" — daarna is de volgende speler · "correctie" · "advies" · "stand" · "nieuw spel"<br>
     <b>Training:</b> "raak mis raak" · "2 raak" · of gewoon wat je gooide · "stop training"<br>
     <b>Overal:</b> "statistiek" · "correctie"<br>
     Werkt het best in Google Chrome. Alles wordt alleen op dit apparaat bewaard.
@@ -435,9 +435,11 @@ function newMatch(){
   show('game');
   return `Spel gestart, ${G.start}. ${G.players.length>1?curP().name+', jij begint.':'Succes!'}`;
 }
-function snap(){const{undo,...r}=G;G.undo.push(JSON.stringify(r));if(G.undo.length>80)G.undo.shift()}
+function snap(){if(G.wonS){delete G.wonS;G.undo=[]}   // na een gewonnen leg: zodra er weer gegooid wordt, staat de winst vast
+  const{undo,...r}=G;G.undo.push(JSON.stringify(r));if(G.undo.length>80)G.undo.shift()}
 function x01Undo(){
   if(!G.undo.length)return'Er is niets meer om terug te zetten.';
+  if(G.wonS){const w=JSON.parse(G.wonS);S.players=w.players;S.sessions.length=w.n;save()}
   const u=G.undo;G=JSON.parse(u.pop());G.undo=u;
   const p=curP();return`Gecorrigeerd. ${p.name} staat op ${p.rest-tSum()}.`;
 }
@@ -456,7 +458,7 @@ function endTurn(bust,s,n){
   return solo?`Nog ${q.rest}.${fin}`:`${q.name}, ${q.rest}.${fin}`;
 }
 function legWon(w,fin){
-  const legDarts=w.darts;
+  const legDarts=w.darts,wonS=JSON.stringify({players:S.players,n:S.sessions.length}),last=G.undo.at(-1);
   w.legs++;w.hi=Math.max(w.hi,fin);
   for(const p of G.players){
     const r=S.players[p.name]??=blankP();
@@ -467,7 +469,9 @@ function legWon(w,fin){
     p.mDarts+=p.darts;p.mScored+=p.scored;
     resetLeg(p);
   }
-  save();G.undo=[];
+  save();
+  // Alleen de winnende beurt kan nog terug (bijv. als het eigenlijk bust was)
+  G.undo=last?[last]:[];G.wonS=wonS;
   const multi=G.players.length>1,stand=G.players.map(p=>`${p.name} ${p.legs}`).join(', ');
   if(w.legs>=G.legsToWin){
     G.over=true;
@@ -545,6 +549,8 @@ function gameHandle(low){
   if(G.over)return'De wedstrijd is klaar. Zeg nieuw spel.';
   if(/\bstand\b|hoe staan|\bscores\b/.test(low))return standText();
   if(/advies|wat moet ik/.test(low)){const p=curP(),r=p.rest-tSum();return`${p.name}, je staat op ${r}. ${advice(r,3-G.turn.length)}`}
+  // "Bust" (of "te veel", "kapot"): beurt telt niet, volgende speler
+  if(/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low)&&!/\d/.test(low)){if(G.turn.length)reopen();snap();return'Bust. '+endTurn(true,0,3)}
   const ar=arith(low);
   if(ar)return arithTurn(ar);
   const p=parse(low);
@@ -1046,6 +1052,7 @@ function understood(text){
   let low=text.toLowerCase();
   if(S.set.wake){const m=low.match(/^\s*(dart|darts|dartstem)\b[\s,]*/);if(!m)return false;low=low.slice(m[0].length)}
   if(/correctie|ongedaan|\bterug\b|herstel|\bstand\b|advies|nieuw spel|training|statistiek|klaar|volgende/.test(low))return true;
+  if(view!=='train'&&/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low))return true;
   if(view==='train'&&T&&!T.done&&/raak|vooruit|verder|\bmis\b|niks|niets|\bgeen\b|klaar|volgende/.test(low))return true;
   if(view!=='train'&&arith(low))return true;
   const p=parse(low);
