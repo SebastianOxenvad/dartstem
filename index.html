@@ -428,6 +428,7 @@ const curP=()=>G.players[G.cur];
 const tSum=()=>G.turn.reduce((a,b)=>a+b.v,0);
 function resetLeg(p){Object.assign(p,{rest:G.start,darts:0,scored:0,c180:0,c140:0,c100:0,dblAtt:0,dblHit:0})}
 function newMatch(){
+  MERGE=null;
   let names=S.set.players.slice(0,8);
   if(!names.length)names=['Speler'];
   G={start:+S.set.start||501,legsToWin:+S.set.legs||1,players:names.map((n,i)=>({name:n,col:PCOL[i%PCOL.length],legs:0,mDarts:0,mScored:0,hi:0,last:'–',hist:[]})),cur:0,legStarter:0,turn:[],over:false,undo:[]};
@@ -438,9 +439,11 @@ function newMatch(){
 function snap(){if(G.wonS){delete G.wonS;G.undo=[]}   // na een gewonnen leg: zodra er weer gegooid wordt, staat de winst vast
   const{undo,...r}=G;G.undo.push(JSON.stringify(r));if(G.undo.length>80)G.undo.shift()}
 function x01Undo(){
+  MERGE=null;
   if(!G.undo.length)return'Er is niets meer om terug te zetten.';
   if(G.wonS){const w=JSON.parse(G.wonS);S.players=w.players;S.sessions.length=w.n;save()}
-  const u=G.undo;G=JSON.parse(u.pop());G.undo=u;
+  // Hele beurt terug, niet per pijl
+  const u=G.undo;G=JSON.parse(u.pop());while(G.turn.length&&u.length)G=JSON.parse(u.pop());G.undo=u;
   const p=curP();return`Gecorrigeerd. ${p.name} staat op ${p.rest-tSum()}.`;
 }
 function endTurn(bust,s,n){
@@ -458,7 +461,8 @@ function endTurn(bust,s,n){
   return solo?`Nog ${q.rest}.${fin}`:`${q.name}, ${q.rest}.${fin}`;
 }
 function legWon(w,fin){
-  const legDarts=w.darts,wonS=JSON.stringify({players:S.players,n:S.sessions.length}),last=G.undo.at(-1);
+  const legDarts=w.darts,wonS=JSON.stringify({players:S.players,n:S.sessions.length});
+  let last=null;for(let i=G.undo.length-1;i>=0;i--){if(!JSON.parse(G.undo[i]).turn.length){last=G.undo[i];break}}   // begin van de winnende beurt
   w.legs++;w.hi=Math.max(w.hi,fin);
   for(const p of G.players){
     const r=S.players[p.name]??=blankP();
@@ -540,9 +544,40 @@ function arithTurn(ar){
     const t=ar.carried+d.reduce((a,b)=>a+b.v,0);
     if(t<=180)return x01Total(t);
   }
-  return x01Darts(d);
+  return commitDarts(d);
 }
 function standText(){return G.players.map(p=>`${p.name} ${p.rest}${G.legsToWin>1?`, ${p.legs} legs`:''}`).join('. ')+'.'}
+// ===== Eén zin = één hele beurt =====
+// Zeg je losse pijlen ("9 dubbel 4"), dan telt de beurt meteen (de rest is mis).
+// Zeg je binnen 8 seconden nog iets ("mis", "5", "17", of de hele beurt opnieuw), dan past de app die beurt aan.
+let MERGE=null;
+const MERGE_MS=8000;
+function commitDarts(d){
+  const pre=(({undo,...r})=>JSON.stringify(r))(G),undoCopy=G.undo.slice(),pi=G.cur;
+  let out=x01Darts(d);
+  if(G.turn.length){                                     // beurt nog open: afsluiten, ontbrekende pijlen = mis
+    snap();const s=tSum();
+    out=G.turn.map(x=>sp(x.l)).join(', ')+'. '+`${s}. `+endTurn(false,s,3);
+    MERGE={pre,undo:undoCopy,darts:d.slice(0,3),sum:d.slice(0,3).reduce((a,b)=>a+b.v,0),until:Date.now()+MERGE_MS,ref:G.undo.at(-1),len:G.undo.length,name:G.players[pi].name};
+  }else MERGE=null;
+  return out;
+}
+// Hoort deze zin nog bij de vorige beurt? Dan die beurt opnieuw invullen.
+function tryMerge(low){
+  const m=MERGE;MERGE=null;
+  if(!m||Date.now()>m.until||G.over||G.undo.length!==m.len||G.undo.at(-1)!==m.ref)return null;
+  const back=()=>{G=JSON.parse(m.pre);G.undo=m.undo};
+  if(/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low)&&!/\d/.test(low)){back();snap();return'Aangepast: Bust. '+endTurn(true,0,3)}
+  const ar=arith(low),p=ar?null:parse(low);
+  if(!ar&&(!p||p.err||(!p.darts&&p.total==null)))return null;
+  if(p&&p.total!=null){back();return'Aangepast: '+x01Total(p.total)}
+  let d=ar?ar.darts:p.darts;
+  // "17" na "9 dubbel 4": dat was de bevestiging, niets veranderen
+  if(p&&d.length===1&&/^\d+$/.test(d[0].l)&&d[0].v===m.sum){MERGE=m;return`Klopt, ${m.sum}.`}
+  if(ar&&ar.carried!=null&&ar.carried===m.sum)d=m.darts.concat(d);
+  else if(m.darts.length+d.length<=3)d=m.darts.concat(d);
+  back();return'Aangepast: '+commitDarts(d.slice(0,3));
+}
 function gameHandle(low){
   if(!G)return'Start eerst een spel. Zeg: nieuw spel.';
   if(/correctie|ongedaan|\bterug\b|herstel/.test(low))return x01Undo();
@@ -550,6 +585,7 @@ function gameHandle(low){
   if(/\bstand\b|hoe staan|\bscores\b/.test(low))return standText();
   if(/advies|wat moet ik/.test(low)){const p=curP(),r=p.rest-tSum();return`${p.name}, je staat op ${r}. ${advice(r,3-G.turn.length)}`}
   // "Bust" (of "te veel", "kapot"): beurt telt niet, volgende speler
+  const mg=tryMerge(low);if(mg)return mg;
   if(/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low)&&!/\d/.test(low)){if(G.turn.length)reopen();snap();return'Bust. '+endTurn(true,0,3)}
   const ar=arith(low);
   if(ar)return arithTurn(ar);
@@ -564,7 +600,7 @@ function gameHandle(low){
   // Eén los getal (of "mis"/"nul") = de score van de hele beurt; daarna is de volgende speler.
   if(p.darts&&p.darts.length===1&&/^(\d+|Mis)$/.test(p.darts[0].l))p.total=p.darts[0].v;
   if(p.total!=null)return G.turn.length?'Zeg losse pijlen, of eerst klaar.':x01Total(p.total);
-  if(p.darts)return x01Darts(p.darts);
+  if(p.darts)return commitDarts(p.darts);
   if(p.next&&G.turn.length){snap();const s=tSum();return`${s}. `+endTurn(false,s,G.turn.length)}
   return null;
 }
