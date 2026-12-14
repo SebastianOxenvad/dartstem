@@ -332,8 +332,8 @@ const blankP=()=>({legs:0,won:0,darts:0,scored:0,c180:0,c140:0,c100:0,dblAtt:0,d
 // ================= Parser =================
 const NUM={'één':1,twee:2,drie:3,vier:4,vijf:5,zes:6,zeven:7,acht:8,negen:9,tien:10,elf:11,twaalf:12,dertien:13,veertien:14,vijftien:15,zestien:16,zeventien:17,achttien:18,negentien:19,twintig:20,vijfentwintig:25,vijftig:50};
 const REPL=[
- [/drie ?keer|treble|tripple|trippel|tripel|triple|trebel/g,' T '],
- [/twee ?keer|double|dubbele|dubbel|dubble/g,' D '],
+ [/drie ?keer|treble|tripple|trippel|tripel|triple|trebel|tribal|tribble|trible|\b[34] ?[×x](?=\s|\d)/g,' T '],
+ [/twee ?keer|double|dubbele|dubbel|dubble|\b2 ?[×x](?=\s|\d)/g,' D '],
  [/single ?bull|buiten ?bull|halve bull|kleine bull|outer bull/g,' 25 '],
  [/bulls ?eye|bull|roos|\bbul\b/g,' B '],
  [/single|enkele|enkel/g,' S '],
@@ -354,7 +354,7 @@ function nlNum(w){
   return null;
 }
 // Woorden die Chrome vaak verkeerd schrijft
-const FIX=[[/\b(\d\d)\1+\b/g,'$1'],[/\bhondert\b|\bhonderdt\b/g,'honderd'],[/\bach\b/g,'acht'],[/\b(\d+)\s*(punten|punt)\b/g,'$1'],[/\bhonderd\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\bhonderd\s+(?:en\s+)?([a-zéë]+)/g,(m,w)=>nlNum('honderd'+w)!=null?'honderd'+w:m],[/\b100\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\b(\d{1,2})\s*-\s*(\d)\b/g,'$1$2']];
+const FIX=[[/\bhondert\b|\bhonderdt\b/g,'honderd'],[/\bach\b/g,'acht'],[/\b(\d+)\s*(punten|punt)\b/g,'$1'],[/\bhonderd\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\bhonderd\s+(?:en\s+)?([a-zéë]+)/g,(m,w)=>nlNum('honderd'+w)!=null?'honderd'+w:m],[/\b100\s+(?:en\s+)?(\d{1,2})\b/g,(m,d)=>String(100+ +d)],[/\b(\d{1,2})\s*-\s*(\d)\b/g,'$1$2']];
 function parse(raw){
   let t=(' '+raw.toLowerCase()+' ').replace(/[.,!?;:]/g,' ');
   for(const[r,s]of FIX)t=t.replace(r,s);
@@ -511,7 +511,8 @@ function reopen(){const n=G.turn.length;if(!n)return;let st;for(let i=0;i<n;i++)
 // "20 plus dubbel 7 is 34, 34 plus triple 14" = één beurt. Tussenstanden ("is 34", "34 plus …") tellen niet als pijl.
 function arith(low){
   let t=(' '+low.toLowerCase()+' ');
-  if(!/\+|\bplus\b|=|\bis\b|\bmaakt\b|\bgeeft\b|\bwordt\b|\bsamen\b/.test(t))return null;
+  const en=t.match(/\b(\d{2,3})\s+en\b/);                         // "30 en drie": tussenstand + laatste pijl
+  if(!/\+|\bplus\b|=|\bis\b|\bmaakt\b|\bgeeft\b|\bwordt\b|\bsamen\b/.test(t)&&!(en&&!pijl(+en[1])&&+en[1]<=180))return null;
   t=t.replace(/\+/g,' plus ').replace(/=/g,' is ').replace(/\b(maakt|geeft|wordt|samen|totaal)\b/g,' is ').replace(/[.,!?;:]/g,' ');
   for(const[r,x]of FIX)t=t.replace(r,x);
   for(const[r,x]of REPL)t=t.replace(r,x);
@@ -1010,8 +1011,15 @@ function logText(all){
     +L.map(e=>`${f(e.d)} [${e.k}] ${e.s}: "${e.h}"${e.a?' (ook: '+e.a.map(x=>'"'+x+'"').join(' | ')+')':''}${e.i?' (half gehoord: "'+e.i+'")':''} → ${e.r||''}${e.x?' · over '+e.x:''}${e.v!=null?' · vol '+e.v+'%':''}${e.n!=null?' · ↻ '+e.n+' s na vorige zin':''}${e.c?'   ✗ GECORRIGEERD':''}${e.f?'   ⚠ FOUT GEMELD':''}`).join('\n');
 }
 function logInfo(){const n=newLog().length;$('logInfo').textContent=`${n} nieuwe zinnen sinds je vorige kopie (${VLOG.length} in totaal bewaard). De knop kopieert alleen de nieuwe, zodat Claude niets dubbel ziet. Plak het na een potje in de chat.`}
+const pijl=n=>n<=20||n===25||n===50;
 function samen(raw){
-  const t=String(raw).replace(/\b(\d\d)\1+\b/g,'$1'),w=t.trim().split(/\s+/),n=toNums(t);
+  let t=String(raw).trim();
+  // Alleen "1818" of "101010": hetzelfde getal herhaald = 18
+  const one=t.match(/^(\d\d)\1+$/);if(one)return one[1];
+  if(/^een$/i.test(t))return'1';                                  // "Een" los = 1
+  // "1218 en drie": twee pijlen aan elkaar geplakt = 12 18
+  t=t.replace(/\b(\d{1,2})(\d{2})\b/g,(m,a,b)=>+m>180&&pijl(+a)&&pijl(+b)?a+' '+b:m);
+  const w=t.split(/\s+/),n=toNums(t);
   return w.length===2&&n&&n.length===2&&n[0]===n[1]?String(n[0]):t;
 }
 let lastHeard={t:'',d:0},lastSpoken=0;
@@ -1048,9 +1056,7 @@ function handle0(raw,typed){
   if(/statistiek|mijn gemiddelde|hoe gaat het/.test(low))return say(statSpeak());
   if(view==='train'&&T&&!T.done)return say(trainHandle(low));
   if(view!=='game'&&G)show('game');
-  // Meerdere getallen in één zin ("16 17 18") = meerdere beurten na elkaar
-  const parts=G&&!G.over&&!G.turn.length&&!/correctie|ongedaan|\bterug\b|herstel|\bstand\b|advies/.test(low)&&!arith(low)?splitTurns(low):null;
-  if(parts){let out=null;for(const x of parts){if(G.over)break;out=gameHandle(x)??out}return say(out)}
+  // Eén zin = één beurt: "18 en 18" zijn twee pijlen van dezelfde speler
   say(gameHandle(low));
 }
 // Zet een zin om naar losse getallen (null als er triple/dubbel/bull in staat = losse pijlen)
@@ -1090,7 +1096,7 @@ function isEcho(text){
   return !understood(text)||said.includes(text.toLowerCase().trim());
 }
 function understood(text){
-  let low=text.toLowerCase();
+  let low=samen(text).toLowerCase();
   if(S.set.wake){const m=low.match(/^\s*(dart|darts|dartstem)\b[\s,]*/);if(!m)return false;low=low.slice(m[0].length)}
   if(/correctie|ongedaan|\bterug\b|herstel|\bstand\b|advies|nieuw spel|training|statistiek|klaar|volgende/.test(low))return true;
   if(view!=='train'&&/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low))return true;
@@ -1186,7 +1192,7 @@ function vuCheck(b){
   if(b.got||!listening)return;
   const why=b.gap?'(niets herkend: je praatte terwijl de herkenning opnieuw opstartte)':'(niets herkend, wel geluid)';
   if(b.gap)M.gaps++;else M.misses++;
-  const e=vlog(S.set.engine,'—',null,why);e.v=b.peak;e.d=b.start;vsave();
+  // Niet meer per keer loggen: in de praktijk zijn dit vooral pijlen die het bord raken. Alleen tellen.
 }
 async function vuStart(){
   if(!S.set.vu||M.on||M.failed)return;
@@ -1212,7 +1218,7 @@ function vuStop(){
 // Samenvatting als je stopt met luisteren
 function sessEnd(){
   if(!M.t0)return;
-  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart · ${M.misses}× niets herkend · ${M.gaps}× gepraat tijdens opstarten)`);
+  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart · ${M.misses}× geluid zonder tekst (meestal pijlen op het bord) · ${M.gaps}× gepraat tijdens opstarten)`);
   M.t0=0;
 }
 function sessStart(){M.t0=Date.now();M.restarts=M.misses=M.gaps=0;vlog('systeem','Luisteren gestart',null,'('+S.set.engine+(S.set.engine==='whisper'?' '+S.set.model:'')+')')}
