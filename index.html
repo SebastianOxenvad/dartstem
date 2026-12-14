@@ -124,6 +124,8 @@ body:has(#v-play:not([hidden])){max-width:1000px}
 .hist .lbl+.h{color:var(--fg)}
 .hist .lbl+.h b{font-size:32px;color:var(--gold)}
 .hist .h.bust b{color:var(--red)}
+.game{border-top:1px solid var(--line);padding:8px 0}.game summary{cursor:pointer;line-height:1.4}
+.gt{width:100%;margin-top:4px;font-size:14px}.gt th,.gt td{text-align:center;padding:3px 4px}.gt td.mut{font-size:12px;text-align:left}.gt .bust{color:var(--red)}.gt .tot td{border-top:1px solid var(--line);color:var(--mut)}
 .hist .none{color:var(--mut);font-size:13px;padding:4px}
 @media(max-width:560px){.cols[data-n="3"],.cols[data-n="4"]{--c:2!important}}
 .sr{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px}
@@ -337,7 +339,7 @@ const REPL=[
  [/single ?bull|buiten ?bull|halve bull|kleine bull|outer bull/g,' 25 '],
  [/bulls ?eye|bull|roos|\bbul\b/g,' B '],
  [/single|enkele|enkel/g,' S '],
- [/missers?|\bmist\b|\bmis\b|\bmiss\b|\bnaast\b|\bbuiten\b|\bnul\b/g,' M ']
+ [/missers?|\bmist\b|\bmis\b|\bmiss\b|\bnaast\b|\bbuiten\b|\bnul\b|\bniks\b|\bniets\b/g,' M ']
 ];
 // Nederlandse getalwoorden tot 180 ("honderdvijfentachtig", "tweeëntwintig", "zestig")
 const NU={twee:2,drie:3,vier:4,vijf:5,zes:6,zeven:7,acht:8,negen:9,'één':1};
@@ -427,11 +429,41 @@ let G=null;
 const curP=()=>G.players[G.cur];
 const tSum=()=>G.turn.reduce((a,b)=>a+b.v,0);
 function resetLeg(p){Object.assign(p,{rest:G.start,darts:0,scored:0,c180:0,c140:0,c100:0,dblAtt:0,dblHit:0})}
+// Elk potje wordt per beurt bewaard (ook als je hem niet afmaakt), zodat je hem later kunt terugkijken.
+S.games??=[];
+function saveGame(){
+  if(!G||!G.id)return;
+  const g={id:G.id,start:G.start,legsToWin:G.legsToWin,players:G.players.map(p=>p.name),legs:G.players.map(p=>p.legs),over:G.over,log:G.log||[],end:Date.now()};
+  const i=S.games.findIndex(x=>x.id===g.id);
+  if(!g.log.length){if(i>=0)S.games.splice(i,1)}else if(i>=0)S.games[i]=g;else S.games.push(g);
+  if(S.games.length>50)S.games.splice(0,S.games.length-50);
+  save();
+}
+function gameTable(g){
+  const N=g.players.length,legs=[...new Set(g.log.map(t=>t.l))];
+  return legs.map(l=>{
+    const T=g.log.filter(t=>t.l===l),cols=g.players.map((_,i)=>T.filter(t=>t.n===i)),rows=Math.max(...cols.map(c=>c.length));
+    const won=T.length&&T.at(-1).r===0?g.players[T.at(-1).n]:null;
+    let h=`<div class="sub">${legs.length>1?'Leg '+l+' · ':''}${won?esc(won)+' gooit uit':'niet afgemaakt'}</div><table class="gt"><tr><th>#</th>${g.players.map(n=>`<th colspan="2">${esc(n)}</th>`).join('')}</tr>`;
+    for(let r=0;r<rows;r++)h+=`<tr><td class="mut">${r+1}</td>${cols.map(c=>{const t=c[r];return t?`<td title="${esc(t.d)}" class="${t.s==='B'?'bust':''}">${t.s==='B'?'Bust':t.s}</td><td class="mut">${t.r}</td>`:'<td></td><td></td>'}).join('')}</tr>`;
+    const avg=c=>{const sc=c.reduce((a,t)=>a+(t.s==='B'?0:t.s),0);return c.length?(sc/c.length).toFixed(1):'–'};
+    h+=`<tr class="tot"><td>gem.</td>${cols.map(c=>`<td colspan="2">${avg(c)}</td>`).join('')}</tr></table>`;
+    return h;
+  }).join('');
+}
+function gameText(g){
+  const lines=[`DartStem potje ${new Date(g.id).toLocaleString('nl-NL')} · ${g.start} · ${g.players.join(' – ')}${g.over?'':' (niet afgemaakt)'}`];
+  for(const l of [...new Set(g.log.map(t=>t.l))]){
+    if(g.legsToWin>1)lines.push(`Leg ${l}:`);
+    for(const t of g.log.filter(t=>t.l===l))lines.push(`${g.players[t.n]}: ${t.s==='B'?'Bust':t.s}${t.d?' ('+t.d+')':''} → ${t.r}`);
+  }
+  return lines.join('\n');
+}
 function newMatch(){
   MERGE=null;
   let names=S.set.players.slice(0,8);
   if(!names.length)names=['Speler'];
-  G={start:+S.set.start||501,legsToWin:+S.set.legs||1,players:names.map((n,i)=>({name:n,col:PCOL[i%PCOL.length],legs:0,mDarts:0,mScored:0,hi:0,last:'–',hist:[]})),cur:0,legStarter:0,turn:[],over:false,undo:[]};
+  G={start:+S.set.start||501,legsToWin:+S.set.legs||1,players:names.map((n,i)=>({name:n,col:PCOL[i%PCOL.length],legs:0,mDarts:0,mScored:0,hi:0,last:'–',hist:[]})),cur:0,legStarter:0,turn:[],over:false,undo:[],id:Date.now(),leg:1,log:[]};
   G.players.forEach(resetLeg);
   show('game');
   return `Spel gestart, ${G.start}. ${G.players.length>1?curP().name+', jij begint.':'Succes!'}`;
@@ -443,16 +475,18 @@ function x01Undo(){
   if(!G.undo.length)return'Er is niets meer om terug te zetten.';
   if(G.wonS){const w=JSON.parse(G.wonS);S.players=w.players;S.sessions.length=w.n;save()}
   // Hele beurt terug, niet per pijl
-  const u=G.undo;G=JSON.parse(u.pop());while(G.turn.length&&u.length)G=JSON.parse(u.pop());G.undo=u;
+  const u=G.undo;G=JSON.parse(u.pop());while(G.turn.length&&u.length)G=JSON.parse(u.pop());G.undo=u;saveGame();
   const p=curP();return`Gecorrigeerd. ${p.name} staat op ${p.rest-tSum()}.`;
 }
 function endTurn(bust,s,n){
   const p=curP();
   p.darts+=n;p.scored+=s;p.last=bust?'Bust':s;
+  (G.log??=[]).push({l:G.leg||1,n:G.cur,s:bust?'B':s,r:bust?p.rest:p.rest-s,d:G.turn.map(x=>x.l).join(' ')});
   (p.hist??=[]).unshift({d:G.turn.map(x=>x.l).join(' · '),s:bust?'Bust':s,out:!bust&&p.rest-s===0});if(p.hist.length>8)p.hist.pop();
   if(!bust){p.rest-=s;if(s===180)p.c180++;else if(s>=140)p.c140++;else if(s>=100)p.c100++}
   G.turn=[];
-  if(p.rest===0)return legWon(p,s);
+  if(p.rest===0){const out=legWon(p,s);saveGame();return out}
+  saveGame();
   const solo=G.players.length===1,prev=p.rest;
   G.cur=(G.cur+1)%G.players.length;
   const q=curP();
@@ -481,7 +515,7 @@ function legWon(w,fin){
     G.over=true;
     return `Game shot! ${w.name} gooit ${fin} uit in ${legDarts} pijlen${multi?' en wint de wedstrijd':''}. Gemiddelde ${(w.mScored/w.mDarts*3).toFixed(1)}.`;
   }
-  G.legStarter=(G.legStarter+1)%G.players.length;G.cur=G.legStarter;
+  G.legStarter=(G.legStarter+1)%G.players.length;G.cur=G.legStarter;G.leg=(G.leg||1)+1;
   return `Game shot! Leg voor ${w.name}, ${fin} uit in ${legDarts} pijlen. Stand: ${stand}. ${curP().name} begint, ${G.start}.`;
 }
 function x01Darts(darts){
@@ -834,9 +868,13 @@ function renderStats(){
    <tr><td>121 uitgooien</td><td>${c.ok}/${c.att} gelukt (${pct(c.ok,c.att)}), niveau ${c.level}</td></tr>
    <tr><td>Scoring T20 (beste gem.)</td><td>${sc.length?Math.max(...sc):'–'}</td></tr></table></div>`;
   if(sc.length>1)h+=`<div class="card"><div class="lbl">Scoring-training gemiddelde</div>${lineSVG(sc.slice(-20))}</div>`;
+  h+=`<div class="card"><div class="lbl">Gespeelde potjes</div>${S.games.length?S.games.slice().reverse().map(g=>{
+    const N=g.players.length,w=g.over?g.players[g.legs.indexOf(Math.max(...g.legs))]:null;
+    return`<details class="game"><summary><b>${new Date(g.id).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})} ${new Date(g.id).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</b> · ${g.start} · ${g.players.map(esc).join(' – ')}<br><span class="mut">${w?(N>1?esc(w)+' won':'uitgegooid')+(g.legsToWin>1?' ('+g.legs.join('-')+')':''):'niet afgemaakt'} · ${g.log.length} beurten</span></summary>${gameTable(g)}<button data-gcopy="${g.id}" style="width:100%;margin-top:8px">📋 Kopieer dit potje</button></details>`}).join(''):'<div class="mut">Nog geen potjes. Elk potje 301/501 wordt hier vanzelf bewaard.</div>'}</div>`;
   h+=`<div class="card"><div class="lbl">Geschiedenis</div>${S.sessions.length?'<table>'+S.sessions.slice(-40).reverse().map(s=>`<tr><td>${new Date(s.d).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})} ${esc(s.name||TT[s.type]||'')}</td><td>${esc(s.sum)}</td></tr>`).join('')+'</table>':'<div class="mut">Nog niets.</div>'}
    <button id="csv" style="width:100%;margin-top:10px">⬇ Exporteer naar CSV (Excel)</button></div>`;
   $('sbox').innerHTML=h;
+  $('sbox').querySelectorAll('[data-gcopy]').forEach(b=>b.onclick=async()=>{const g=S.games.find(x=>x.id===+b.dataset.gcopy);try{await navigator.clipboard.writeText(gameText(g));b.textContent='✓ Gekopieerd'}catch(e){b.textContent='Kopiëren lukte niet'}setTimeout(()=>b.textContent='📋 Kopieer dit potje',3000)});
   $('csv').onclick=()=>{
     const rows=[['datum','soort','speler','samenvatting','gemiddelde']].concat(S.sessions.map(s=>[new Date(s.d).toLocaleString('nl-NL'),TT[s.type]||'X01',s.name||'',s.sum,s.avg??'']));
     const csv=rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\n');
@@ -1115,10 +1153,10 @@ if(SR){
     for(let i=e.resultIndex;i<e.results.length;i++){
       const r=e.results[i];
       const busy=speaking||Date.now()<=quietUntil;
-      if(!r.isFinal){M.interim={t:r[0].transcript,d:Date.now()};if(!busy)$('heard').textContent='🎙️ '+r[0].transcript+' …';continue}
+      if(!r.isFinal){M.interim={t:r[0].transcript,d:Date.now()};const tx=r[0].transcript.trim();if(!M.ih.length||M.ih.at(-1).t!==tx)M.ih.push({t:tx,d:Date.now()});if(!busy)$('heard').textContent='🎙️ '+r[0].transcript+' …';continue}
       // Chrome geeft meerdere gokken: kies de eerste die als score of commando klopt
       const alts=[...r].map(a=>a.transcript.trim()).filter(Boolean);
-      const best=alts.find(understood)||alts[0];
+      const best=stutter(alts.find(understood)||alts[0]);
       if(busy){if(!best||isEcho(best)){if(best)vlog('chrome',best,alts,'(genegeerd: app praatte)');continue}speechSynthesis.cancel();speaking=false}   // jij praat door de app heen: app stopt
       M.interim=null;
       if(best)handle(best,false,'chrome',alts);
@@ -1169,7 +1207,18 @@ $('mic').onclick=()=>{
 // Meet hoe hard je praat. Merkt ook op als je praatte maar er niets herkend werd,
 // of als je praatte terwijl de Apple/Chrome-herkenning net opnieuw aan het opstarten was.
 const VU_TALK=25;
-const M={on:false,stream:null,ctx:null,an:null,raf:0,hist:[],floor:0,talk:false,burst:null,quiet:0,recUp:false,restarts:0,misses:0,gaps:0,interim:null,failed:false};
+const M={ih:[],on:false,stream:null,ctx:null,an:null,raf:0,hist:[],floor:0,talk:false,burst:null,quiet:0,recUp:false,restarts:0,misses:0,gaps:0,interim:null,failed:false};
+// "drie" ... (niets) ... "drie" komt binnen als "33". Stond "3" eerst lang (≥0,9 s) alleen in beeld,
+// dan was het een herhaling van 3. Zeg je vlot "drieëndertig", dan blijft het 33.
+function stutter(best){
+  const h=M.ih;M.ih=[];if(!best)return best;
+  const m=best.trim().match(/^(\d)\1$/);if(!m)return best;
+  for(let i=0;i<h.length;i++){
+    const n=toNums(h[i].t);
+    if(n&&n.length===1&&n[0]===+m[1]&&!/\d\d/.test(h[i].t)){const end=h[i+1]?h[i+1].d:Date.now();if(end-h[i].d>=900)return m[1]}
+  }
+  return best;
+}
 function vuLevel(rms){return Math.max(0,Math.min(100,Math.round((20*Math.log10(rms+1e-9)+60)*2)))}   // -60 dB = 0%, -10 dB = 100%
 function vuPeak(ms){const t=Date.now()-ms;let m=null;for(const[d,l]of M.hist)if(d>=t&&(m==null||l>m))m=l;return m}
 function vuFeed(lv){
@@ -1274,7 +1323,7 @@ $('txt').onkeydown=e=>{if(e.key==='Enter'){handle(e.target.value,true);e.target.
 $('s-pref').innerHTML=DBASE.slice().sort((a,b)=>b-a).map(n=>`<option value="${n}">D${n} (${n*2})</option>`).join('');
 const bindSet=(id,key,prop='value',cast=x=>x)=>{const el=$(id);el[prop]=S.set[key];el.onchange=()=>{S.set[key]=cast(el[prop]);save();buildFIN();render()}};
 bindSet('s-wake','wake','checked');bindSet('s-vu','vu','checked');bindSet('s-speak','speak','checked');bindSet('s-rate','rate','value',Number);bindSet('s-pref','pref','value',Number);
-$('reset').onclick=()=>{if(confirm('Weet je zeker dat je alle statistieken wilt wissen? Dit kan niet ongedaan worden.')){S.players={};S.sessions=[];S.tr={segs:{},dbl:{},c121:{level:121,att:0,ok:0},clock:[],scoring:[]};save();say('Statistieken gewist.')}};
+$('reset').onclick=()=>{if(confirm('Weet je zeker dat je alle statistieken wilt wissen? Dit kan niet ongedaan worden.')){S.players={};S.sessions=[];S.games=[];S.tr={segs:{},dbl:{},c121:{level:121,att:0,ok:0},clock:[],scoring:[]};save();say('Statistieken gewist.')}};
 // ================= Uiterlijk =================
 (function drawBoard(){
   const P=(r,a)=>`${(r*Math.cos(a)).toFixed(2)} ${(r*Math.sin(a)).toFixed(2)}`,rad=d=>d*Math.PI/180;
