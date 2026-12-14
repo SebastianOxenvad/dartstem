@@ -307,7 +307,7 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
   </div>
   <div class="card"><div class="lbl">Spraaklog</div>
     <div class="help" id="logInfo"></div>
-    <div class="row" style="margin-top:8px"><button id="logCopy">📋 Kopieer spraaklog</button><button id="logClear">Wis log</button></div>
+    <div class="row" style="margin-top:8px"><button id="logCopy">📋 Kopieer nieuwe zinnen</button><button id="logAll">Alles</button><button id="logClear">Wis log</button></div>
     <textarea id="logBox" readonly hidden></textarea>
   </div>
   <button id="reset" style="width:100%;background:#4a2326">Alle statistieken wissen</button>
@@ -997,14 +997,19 @@ function vlog(src,h,alts,r){
   VLOG.push(e);if(VLOG.length>600)VLOG.splice(0,VLOG.length-600);vsave();return e;
 }
 function markPrev(e,flag='c'){for(let i=VLOG.indexOf(e)-1;i>=0;i--){const x=VLOG[i];if(x.u||x.s==='systeem')continue;if(x.r&&!/^\(/.test(x.r)){x[flag]=true;e.x=`"${x.h}" van ${Math.round((e.d-x.d)/1000)} s eerder`;return x}}}
-function logText(){
+// Alleen zinnen sturen die nog niet eerder gekopieerd zijn
+const SKEY='dartstem-log-sent';
+let SENT=+localStorage.getItem(SKEY)||0;
+const newLog=()=>VLOG.filter(e=>e.d>SENT);
+function logText(all){
+  const L=all?VLOG:newLog();
   const f=d=>new Date(d).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const dev=(navigator.userAgent.match(/iPhone|iPad|Android|Windows|Macintosh/)||[''])[0];
-  return`DartStem spraaklog · ${new Date().toLocaleString('nl-NL')} · herkenning: ${S.set.engine}${S.set.engine==='whisper'?' ('+S.set.model+')':''} · volumemeter ${S.set.vu?'aan':'uit'} · ${dev} · ${VLOG.length} regels\n`
+  return`DartStem spraaklog · ${new Date().toLocaleString('nl-NL')} · herkenning: ${S.set.engine}${S.set.engine==='whisper'?' ('+S.set.model+')':''} · volumemeter ${S.set.vu?'aan':'uit'} · ${dev} · ${L.length} ${all||!SENT?'regels':'nieuwe regels sinds vorige kopie ('+new Date(SENT).toLocaleString('nl-NL')+')'}\n`
     +`(vol = hoe hard je sprak, 0-100%. Groen in de meter vanaf ±${VU_TALK}%. ↻ = kort na de vorige zin opnieuw gesproken, eerste poging mislukte waarschijnlijk.)\n`
-    +VLOG.map(e=>`${f(e.d)} [${e.k}] ${e.s}: "${e.h}"${e.a?' (ook: '+e.a.map(x=>'"'+x+'"').join(' | ')+')':''}${e.i?' (half gehoord: "'+e.i+'")':''} → ${e.r||''}${e.x?' · over '+e.x:''}${e.v!=null?' · vol '+e.v+'%':''}${e.n!=null?' · ↻ '+e.n+' s na vorige zin':''}${e.c?'   ✗ GECORRIGEERD':''}${e.f?'   ⚠ FOUT GEMELD':''}`).join('\n');
+    +L.map(e=>`${f(e.d)} [${e.k}] ${e.s}: "${e.h}"${e.a?' (ook: '+e.a.map(x=>'"'+x+'"').join(' | ')+')':''}${e.i?' (half gehoord: "'+e.i+'")':''} → ${e.r||''}${e.x?' · over '+e.x:''}${e.v!=null?' · vol '+e.v+'%':''}${e.n!=null?' · ↻ '+e.n+' s na vorige zin':''}${e.c?'   ✗ GECORRIGEERD':''}${e.f?'   ⚠ FOUT GEMELD':''}`).join('\n');
 }
-function logInfo(){const c=VLOG.filter(e=>e.c).length;$('logInfo').textContent=`${VLOG.length} zinnen bewaard, waarvan ${c} gecorrigeerd. Kopieer na een potje en plak het in de chat bij Claude, dan zie ik wat er misging.`}
+function logInfo(){const n=newLog().length;$('logInfo').textContent=`${n} nieuwe zinnen sinds je vorige kopie (${VLOG.length} in totaal bewaard). De knop kopieert alleen de nieuwe, zodat Claude niets dubbel ziet. Plak het na een potje in de chat.`}
 function samen(raw){
   const t=String(raw).replace(/\b(\d\d)\1+\b/g,'$1'),w=t.trim().split(/\s+/),n=toNums(t);
   return w.length===2&&n&&n.length===2&&n[0]===n[1]?String(n[0]):t;
@@ -1242,14 +1247,18 @@ $('menu').onclick=()=>show('home');
 $('fout').onclick=()=>{const e=vlog('knop','Fout-knop');e.u=true;const x=markPrev(e,'f');e.r=x?'(gemeld in de log)':'(niets om te melden)';vsave();$('heard').textContent=x?`⚠ Gemeld: "${x.h}" ging fout`:'Nog niets gehoord om te melden'};
 $('undo').onclick=()=>{const e=vlog('knop','Correctie-knop');e.u=true;markPrev(e);lastMsg=null;
   say(view==='train'?(T&&!T.done?undoT():null):(G?x01Undo():null));e.r=lastMsg||'(niets)';vsave()};
-$('logCopy').onclick=async()=>{
-  const t=logText(),b=$('logCopy'),box=$('logBox');
-  box.value=t;
+async function copyLog(all,b){
+  const box=$('logBox'),label=b.textContent;
+  if(!all&&!newLog().length){b.textContent='Geen nieuwe zinnen sinds vorige kopie';setTimeout(()=>b.textContent=label,3000);return}
+  const t=logText(all);box.value=t;
   try{await navigator.clipboard.writeText(t);b.textContent='✓ Gekopieerd – plak het in de chat';box.hidden=true}
   catch(e){box.hidden=false;box.focus();box.select();b.textContent='Selecteer de tekst hieronder en kopieer'}
-  setTimeout(()=>b.textContent='📋 Kopieer spraaklog',4000);
-};
-$('logClear').onclick=()=>{if(confirm('Spraaklog wissen?')){VLOG=[];vsave();$('logBox').hidden=true;logInfo()}};
+  SENT=Date.now();localStorage.setItem(SKEY,SENT);logInfo();
+  setTimeout(()=>b.textContent=label,4000);
+}
+$('logCopy').onclick=()=>copyLog(false,$('logCopy'));
+$('logAll').onclick=()=>copyLog(true,$('logAll'));
+$('logClear').onclick=()=>{if(confirm('Spraaklog wissen?')){VLOG=[];vsave();SENT=0;localStorage.removeItem(SKEY);$('logBox').hidden=true;logInfo()}};
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-a]');if(!a)return;
   ({again:()=>say(newMatch()),tagain:()=>say(startTrain(T.type)),menu:()=>show('home'),
