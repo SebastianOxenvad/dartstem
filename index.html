@@ -86,8 +86,9 @@ label input,label select{margin-top:4px}
 .bar .t{flex:1;text-align:center;font-family:var(--bb);font-size:28px;letter-spacing:.06em;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar .back{flex:none;min-width:96px;padding:9px 12px;background:rgba(0,0,0,.3)}
 .bar .sp{flex:none;width:96px}
-#mic{flex:none;min-width:96px;border:0;border-radius:999px;background:var(--acc);color:#04140a;font-weight:800;padding:10px 16px}
-#mic.on{background:var(--red);color:#fff;animation:pulse 1.6s infinite}
+#mic2{display:none}
+#mic,#mic2{flex:none;min-width:96px;border:0;border-radius:999px;background:var(--acc);color:#04140a;font-weight:800;padding:10px 16px}
+#mic.on,#mic2.on{background:var(--red);color:#fff;animation:pulse 1.6s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,57,62,.6)}70%{box-shadow:0 0 0 14px rgba(224,57,62,0)}100%{box-shadow:0 0 0 0 rgba(224,57,62,0)}}
 
 /* ---------- Spel ---------- */
@@ -137,10 +138,11 @@ body:has(#v-play:not([hidden])){max-width:1000px}
 .sr.cur .r{color:#fff}
 .status{padding:10px 14px}
 #heard{font-size:13px;color:var(--mut)}
-#vu{height:6px;border-radius:3px;background:rgba(245,239,224,.10);margin:6px 0 4px;overflow:hidden;position:relative}
-#vu i{display:block;height:100%;width:0;background:var(--mut);transition:width .06s linear}
-#vu.talk i{background:var(--acc)}
-#vu b{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);opacity:.7}
+.vu{display:none;height:6px;border-radius:3px;background:rgba(245,239,224,.10);margin:6px 0 4px;overflow:hidden;position:relative}
+body.vuon #vu{display:block}
+.vu i{display:block;height:100%;width:var(--lv,0);background:var(--mut);transition:width .06s linear}
+body.vutalk .vu i{background:var(--acc)}
+.vu b{position:absolute;top:0;bottom:0;left:var(--th,25%);width:2px;background:var(--gold);opacity:.7}
 #fout{background:transparent;border:1px solid var(--line);color:var(--mut)}
 #msg{color:var(--acc);font-size:15px;margin-top:2px}
 #msg:empty{display:none}
@@ -192,6 +194,28 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
   .prog{margin:6px 4px 0}
   .status{margin:0 0 6px;padding:5px 12px;display:flex;gap:12px;align-items:baseline;white-space:nowrap;overflow:hidden}
   #heard,#msg{overflow:hidden;text-overflow:ellipsis;margin:0}#heard{flex:none;max-width:40%}
+  /* Liggend: Luister-knop onderin (bovenaan pakt Safari de tik zelf), volumebalk staand aan de rechterkant */
+  body{padding-right:24px}
+  #mic{display:none}#mic2{display:block;min-width:0;padding:7px 18px;font-size:15px}
+  body.vuon #vu{display:none}body.vuon #vu2{display:block}
+  #vu2{position:fixed;right:6px;top:56px;bottom:56px;width:10px;height:auto;margin:0;border-radius:5px;z-index:4}
+  #vu2 i{position:absolute;left:0;right:0;bottom:0;width:auto;height:var(--lv,0);transition:height .06s linear}
+  #vu2 b{left:0;right:0;top:auto;width:auto;height:2px;bottom:var(--th,25%)}
+  #x01 .col .now{display:none}
+  /* Kolom per speler: links de stand, rechtsboven klein de laatste worpen, onderin groot waar je op mikt */
+  #x01 .col{grid-template-rows:minmax(0,1fr) auto}
+  #x01 .col .L{grid-column:1;grid-row:1}
+  #x01 .col .R{display:contents}
+  #x01 .col .hist{grid-column:2;grid-row:1;margin-top:0}
+  #x01 .col .hist .h:nth-child(n+5){display:none}
+  #x01 .col .hist .h b,#x01 .col .hist .lbl+.h b{font-size:18px}
+  #x01 .col .aim{grid-column:1/-1;grid-row:2;margin-top:4px;padding:4px 6px}
+  #x01 .col .aim .lbl{display:none}
+  #x01 .col .aim .route{font-size:clamp(30px,min(15vh,calc(15vw / var(--c))),110px);line-height:1}
+  #x01 .col .L{min-height:0;overflow:hidden}
+  #x01 .col .rest{font-size:clamp(48px,min(21vh,calc(24vw / var(--c))),120px)!important}
+  #x01 .col .st{font-size:12px}
+  .col .aim small{font-size:13px}
   .ctrl input,.ctrl button{padding:7px 12px;font-size:14px}
   .turn{padding:8px;margin:4px 0}.turn .trophy{font-size:36px}.turn .btns{margin-top:6px}
   #gs span{font-size:min(16vw,110px)}
@@ -244,11 +268,12 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 
 <!-- ============ Spelscherm (spel én training) ============ -->
 <section id="v-play" hidden>
+  <div id="vu2" class="vu" title="Volume: groen = de app hoort je praten"><i></i><b></b></div>
   <div class="bar"><button class="back" id="menu">← Menu</button><div class="t" id="ptitle"></div><button id="mic">🎤 Luister</button></div>
   <div id="x01"><div class="card turn" id="turn" hidden></div><div class="cols" id="cols"></div></div>
   <div id="trn"><div class="card turn" id="tbanner" hidden></div><div class="cols" id="tcols"></div></div>
-  <div class="card status"><div id="heard">Druk op Luister en zeg je score.</div><div id="vu" hidden title="Volume: groen = de app hoort je praten"><i></i><b></b></div><div id="msg"></div></div>
-  <div class="ctrl"><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"></div>
+  <div class="card status"><div id="heard">Druk op Luister en zeg je score.</div><div id="vu" class="vu" title="Volume: groen = de app hoort je praten"><i></i><b></b></div><div id="msg"></div></div>
+  <div class="ctrl"><button id="mic2">🎤 Luister</button><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"></div>
 </section>
 
 <!-- ============ Statistiek ============ -->
@@ -1069,10 +1094,11 @@ if(SR){
   rec.onstart=()=>{M.recUp=true;$('heard').textContent='🎙️ Luistert… zeg je worp'};
   rec.onspeechstart=()=>{$('heard').textContent='🎙️ Ik hoor je…'};
 }
+$('mic2').onclick=()=>$('mic').click();
 function setMic(on){
   if(on&&!listening){sessStart();if(S.set.engine!=='whisper')setTimeout(vuStart,600)}
   if(!on&&listening){vuStop();sessEnd()}
-  listening=on;$('mic').classList.toggle('on',on);$('mic').textContent=on?'⏹ Stop':'🎤 Luister'}
+  listening=on;for(const b of[$('mic'),$('mic2')]){b.classList.toggle('on',on);b.textContent=on?'⏹ Stop':'🎤 Luister'}}
 $('mic').onclick=()=>{
   if(S.set.engine==='whisper'){
     setMic(!listening);
@@ -1094,10 +1120,10 @@ function vuLevel(rms){return Math.max(0,Math.min(100,Math.round((20*Math.log10(r
 function vuPeak(ms){const t=Date.now()-ms;let m=null;for(const[d,l]of M.hist)if(d>=t&&(m==null||l>m))m=l;return m}
 function vuFeed(lv){
   const now=Date.now();M.hist.push([now,lv]);while(M.hist.length&&M.hist[0][0]<now-8000)M.hist.shift();
-  const el=$('vu');el.firstChild.style.width=lv+'%';
+  const el=document.documentElement;el.style.setProperty('--lv',lv+'%');
   const talking=lv>=Math.max(VU_TALK,M.floor+18)&&!speaking;
   if(!M.talk)M.floor=M.floor*0.98+lv*0.02;
-  el.classList.toggle('talk',talking);el.lastChild.style.left=Math.max(VU_TALK,M.floor+18)+'%';
+  document.body.classList.toggle('vutalk',talking);el.style.setProperty('--th',Math.max(VU_TALK,M.floor+18)+'%');
   if(talking){
     M.quiet=now;
     if(!M.talk){M.talk=true;M.burst={start:now,peak:lv,got:false,gap:false}}
@@ -1116,7 +1142,7 @@ function vuCheck(b){
 }
 async function vuStart(){
   if(!S.set.vu||M.on||M.failed)return;
-  M.on=true;$('vu').hidden=false;
+  M.on=true;document.body.classList.add('vuon');
   try{
     if(S.set.engine==='whisper'&&W.stream){M.stream=null;M.ctx=W.ctx;M.src=W.ctx.createMediaStreamSource(W.stream)}
     else{M.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false,channelCount:1}});
@@ -1127,10 +1153,10 @@ async function vuStart(){
     const buf=new Float32Array(M.an.fftSize);
     const loop=()=>{if(!M.on)return;M.an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;vuFeed(vuLevel(Math.sqrt(s/buf.length)));M.raf=requestAnimationFrame(loop)};
     loop();
-  }catch(e){M.on=false;$('vu').hidden=true;vlog('systeem','Volumemeter',null,'(kon niet starten: '+(e.message||e)+')')}
+  }catch(e){M.on=false;document.body.classList.remove('vuon');vlog('systeem','Volumemeter',null,'(kon niet starten: '+(e.message||e)+')')}
 }
 function vuStop(){
-  M.on=false;cancelAnimationFrame(M.raf);$('vu').hidden=true;
+  M.on=false;cancelAnimationFrame(M.raf);document.body.classList.remove('vuon','vutalk');
   try{M.src&&M.src.disconnect()}catch(e){}
   if(M.stream){M.stream.getTracks().forEach(t=>t.stop());try{M.ctx.close()}catch(e){}}
   M.stream=M.ctx=M.an=M.src=null;M.talk=false;M.burst=null;
