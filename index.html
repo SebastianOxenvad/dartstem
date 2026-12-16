@@ -361,9 +361,10 @@ function parse(raw){
   let t=(' '+raw.toLowerCase()+' ').replace(/[.,!?;:]/g,' ');
   for(const[r,s]of FIX)t=t.replace(r,s);
   for(const[r,s]of REPL)t=t.replace(r,s);
-  let mult=1;const darts=[];
+  let mult=1,extra=null,joined=false;const darts=[];
   const mk=(n,m)=>({v:n*m,d:m===2,n,l:(m===3?'T':m===2?'D':'')+n});
   for(let w of t.split(/\s+/).filter(Boolean)){
+    if(/^(en|plus|\+|erbij|bij)$/.test(w)){joined=true;continue}
     const m=w.match(/^([tds])(\d{1,2})$/);
     if(m){mult={t:3,d:2,s:1}[m[1]];w=m[2];}
     if(w==='T'){mult=3;continue} if(w==='D'){mult=2;continue} if(w==='S'){mult=1;continue}
@@ -374,10 +375,14 @@ function parse(raw){
     if(n===0){darts.push({v:0,d:false,n:0,l:'Mis'});mult=1;continue}
     if(n===25){if(mult===3)return{err:'Triple 25 bestaat niet'};darts.push(mult===2?{v:50,d:true,n:'bull',l:'Bull'}:{v:25,d:false,n:'bull',l:'25'});mult=1;continue}
     if(n===50){darts.push({v:50,d:true,n:'bull',l:'Bull'});mult=1;continue}
-    if(n<=20){darts.push(mk(n,mult));mult=1;continue}
-    if(n<=180&&darts.length===0&&mult===1)return{total:n};
+    if(n<=20){darts.push(mk(n,mult));mult=1;joined=false;continue}
+    // Groter getal: eerste = beurttotaal of tussenstand; met "en"/"plus" erbij = optellen ("triple 6 en 21" = 39)
+    if(n<=180&&mult===1&&extra==null&&!darts.length){extra=n;joined=false;continue}
+    if(n<=180&&mult===1&&joined){extra=(extra||0)+n;joined=false;continue}
+    if(extra!=null&&!darts.length)break;                  // "41 41" of "41 bedoel ik": eerste telt
     return{err:'Dat kan niet: '+w};
   }
+  if(extra!=null){const t2=extra+darts.reduce((a,b)=>a+b.v,0);return t2<=180?{total:t2}:{err:'Dat kan niet: '+t2}}
   if(darts.length)return{darts};
   if(/klaar|volgende|beurt voorbij/.test(t))return{next:true};
   return null;
@@ -484,7 +489,7 @@ function endTurn(bust,s,n){
   (G.log??=[]).push({l:G.leg||1,n:G.cur,s:bust?'B':s,r:bust?p.rest:p.rest-s,d:G.turn.map(x=>x.l).join(' ')});
   (p.hist??=[]).unshift({d:G.turn.map(x=>x.l).join(' · '),s:bust?'Bust':s,out:!bust&&p.rest-s===0});if(p.hist.length>8)p.hist.pop();
   if(!bust){p.rest-=s;if(s===180)p.c180++;else if(s>=140)p.c140++;else if(s>=100)p.c100++}
-  G.turn=[];
+  G.turn=[];G.lastT=Date.now();G.lastP=G.cur;
   if(p.rest===0){const out=legWon(p,s);saveGame();return out}
   saveGame();
   const solo=G.players.length===1,prev=p.rest;
@@ -550,7 +555,7 @@ function arith(low){
   t=t.replace(/\+/g,' plus ').replace(/=/g,' is ').replace(/\b(maakt|geeft|wordt|samen|totaal)\b/g,' is ').replace(/[.,!?;:]/g,' ');
   for(const[r,x]of FIX)t=t.replace(r,x);
   for(const[r,x]of REPL)t=t.replace(r,x);
-  let mult=1,afterIs=false,carried=null;const darts=[],subs=new Set();
+  let mult=1,afterIs=false,carried=null,extra=0;const darts=[],subs=new Set();
   const mk=(n,m)=>({v:n*m,d:m===2,n,l:(m===3?'T':m===2?'D':'')+n});
   for(let w of t.split(/\s+/).filter(Boolean)){
     const m=w.match(/^([tds])(\d{1,2})$/);if(m){mult={t:3,d:2,s:1}[m[1]];w=m[2]}
@@ -561,13 +566,14 @@ function arith(low){
     if(w==='B'){darts.push({v:50,d:true,n:'bull',l:'Bull'});mult=1;afterIs=false;continue}
     const n=NUM[w]??(/^\d+$/.test(w)?+w:nlNum(w));if(n==null)continue;
     if(afterIs){subs.add(n);afterIs=false;continue}                       // "is 34" = tussenstand
-    if(mult===1&&(subs.has(n)||(n>20&&n!==25&&n!==50))){if(!darts.length&&carried==null)carried=n;continue} // "34 plus …"
+    if(mult===1&&subs.has(n))continue;
+    if(mult===1&&n>20&&n!==25&&n!==50){if(!darts.length&&carried==null)carried=n;else extra+=n;continue} // "34 plus …" / "triple 6 plus 21"
     if(n===0){darts.push({v:0,d:false,n:0,l:'Mis'});mult=1;continue}
     if(n===25||n===50){darts.push(mult===2||n===50?{v:50,d:true,n:'bull',l:'Bull'}:{v:25,d:false,n:'bull',l:'25'});mult=1;continue}
     if(n<=20){darts.push(mk(n,mult));mult=1;continue}
   }
   if(!darts.length)return null;
-  return{darts,carried};
+  return{darts,carried,extra};
 }
 function arithTurn(ar){
   let d=ar.darts;
@@ -575,6 +581,7 @@ function arithTurn(ar){
     if(d.length>1&&d[0].l===String(tSum()))d=d.slice(1);
     return x01Darts(d);
   }
+  if(ar.extra){const t=(ar.carried||0)+ar.extra+d.reduce((a,b)=>a+b.v,0);return t<=180?x01Total(t):`Dat kan niet: ${t}. Zeg het nog eens.`}
   if(ar.carried!=null){                                  // begin van de beurt gemist: tussenstand + rest als totaal
     const t=ar.carried+d.reduce((a,b)=>a+b.v,0);
     if(t<=180)return x01Total(t);
@@ -602,7 +609,7 @@ function tryMerge(low){
   const m=MERGE;MERGE=null;
   if(!m||Date.now()>m.until||G.over||G.undo.length!==m.len||G.undo.at(-1)!==m.ref)return null;
   const back=()=>{G=JSON.parse(m.pre);G.undo=m.undo};
-  if(/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low)&&!/\d/.test(low)){back();snap();return'Aangepast: Bust. '+endTurn(true,0,3)}
+  if(/\b(bust|burst|boost|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low)&&!/\d/.test(low)){back();snap();return'Aangepast: Bust. '+endTurn(true,0,3)}
   const ar=arith(low),p=ar?null:parse(low);
   if(!ar&&(!p||p.err||(!p.darts&&p.total==null)))return null;
   if(p&&p.total!=null){back();return'Aangepast: '+x01Total(p.total)}
@@ -613,6 +620,27 @@ function tryMerge(low){
   else if(m.darts.length+d.length<=3)d=m.darts.concat(d);
   back();return'Aangepast: '+commitDarts(d.slice(0,3));
 }
+// Woorden die in een score-zin mogen staan. Staan er 3 of meer andere woorden in, dan is het gepraat.
+const OKW=/^(en|plus|\+|is|keer|punten?|pijlen?|over|nog|bedoel|ik|nee|ja|sorry|eerst|dan|de|het|een|was|dat|die|erbij|bij|uit|totaal|samen|maakt|geeft|wordt|rest|klopt|oké|ok|en|enkel|enkele|T|D|S|M|B|[tds]\d{1,2})$/i;
+function isTalk(low){
+  if(/\b(bust|burst|boost|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low))return false;
+  let t=(' '+low+' ').replace(/[.,!?;:]/g,' ');for(const[r,x]of FIX)t=t.replace(r,x);for(const[r,x]of REPL)t=t.replace(r,x);
+  return t.split(/\s+/).filter(w=>w&&!OKW.test(w)&&!/^\d+$/.test(w)&&NUM[w]==null&&nlNum(w)==null).length>=3;
+}
+// "24 over" = na deze beurt sta ik op 24, dus de score is (stand − 24). Kan alleen als die score 0–180 is.
+function overTurn(low,go){
+  const m=low.match(/(?:^|\s)(\S+)\s+(?:over|rest)\b/);if(!m)return null;
+  const x=/^\d+$/.test(m[1])?+m[1]:(NUM[m[1]]??nlNum(m[1]));if(x==null)return null;
+  if(!go)return true;
+  // Net na je score "24 over" zeggen ter controle: klopt het, dan niets veranderen
+  const lp=G.players[G.lastP];if(!G.turn.length&&lp&&lp.rest===x&&Date.now()-G.lastT<10000)return`Klopt, ${lp.name} heeft ${x} over.`;
+  if(G.turn.length)reopen();
+  const r=curP().rest,sc=r-x;
+  if(sc<0)return`Je staat op ${r}, dan kun je geen ${x} overhouden. Zeg het nog eens.`;
+  if(sc>180)return`Je staat op ${r}. ${x} over betekent ${sc} gooien, dat kan niet. Zeg je score.`;
+  if(x===1)return x01Total(r+1);                         // 1 over = bust
+  return`${x} over: ${x01Total(sc)}`;
+}
 function gameHandle(low){
   if(!G)return'Start eerst een spel. Zeg: nieuw spel.';
   if(/correctie|ongedaan|\bterug\b|herstel/.test(low))return x01Undo();
@@ -620,8 +648,11 @@ function gameHandle(low){
   if(/\bstand\b|hoe staan|\bscores\b/.test(low))return standText();
   if(/advies|wat moet ik/.test(low)){const p=curP(),r=p.rest-tSum();return`${p.name}, je staat op ${r}. ${advice(r,3-G.turn.length)}`}
   // "Bust" (of "te veel", "kapot"): beurt telt niet, volgende speler
+  if(isTalk(low))return null;                            // gewoon gepraat ("maar waarom doen we 300"), geen score
+  const ov=overTurn(low);if(ov&&MERGE&&Date.now()<MERGE.until&&!G.over&&G.undo.length===MERGE.len&&G.undo.at(-1)===MERGE.ref){const m=MERGE;MERGE=null;G=JSON.parse(m.pre);G.undo=m.undo;return'Aangepast: '+overTurn(low,1)}
+  if(ov)return overTurn(low,1);
   const mg=tryMerge(low);if(mg)return mg;
-  if(/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low)&&!/\d/.test(low)){if(G.turn.length)reopen();snap();return'Bust. '+endTurn(true,0,3)}
+  if(/\b(bust|burst|boost|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low)&&!/\d/.test(low)){if(G.turn.length)reopen();snap();return'Bust. '+endTurn(true,0,3)}
   const ar=arith(low);
   if(ar)return arithTurn(ar);
   const p=parse(low);
@@ -1051,12 +1082,12 @@ function logText(all){
 function logInfo(){const n=newLog().length;$('logInfo').textContent=`${n} nieuwe zinnen sinds je vorige kopie (${VLOG.length} in totaal bewaard). De knop kopieert alleen de nieuwe, zodat Claude niets dubbel ziet. Plak het na een potje in de chat.`}
 const pijl=n=>n<=20||n===25||n===50;
 function samen(raw){
-  let t=String(raw).trim();
+  let t=String(raw).replace(/€\s*/g,'').trim();
   // Alleen "1818" of "101010": hetzelfde getal herhaald = 18
   const one=t.match(/^(\d\d)\1+$/);if(one)return one[1];
   if(/^een$/i.test(t))return'1';                                  // "Een" los = 1
   // "1218 en drie": twee pijlen aan elkaar geplakt = 12 18
-  t=t.replace(/\b(\d{1,2})(\d{2})\b/g,(m,a,b)=>+m>180&&pijl(+a)&&pijl(+b)?a+' '+b:m);
+  t=t.replace(/\b(\d{1,2})(\d{2})\b/g,(m,a,b)=>+m>180&&b[0]!=='0'&&pijl(+a)&&pijl(+b)?a+' '+b:m);
   const w=t.split(/\s+/),n=toNums(t);
   return w.length===2&&n&&n.length===2&&n[0]===n[1]?String(n[0]):t;
 }
@@ -1135,9 +1166,11 @@ function isEcho(text){
 }
 function understood(text){
   let low=samen(text).toLowerCase();
+  if(isTalk(low))return false;
+  if(/(?:^|\s)\S+\s+(?:over|rest)\b/.test(low)&&view!=='train')return true;
   if(S.set.wake){const m=low.match(/^\s*(dart|darts|dartstem)\b[\s,]*/);if(!m)return false;low=low.slice(m[0].length)}
   if(/correctie|ongedaan|\bterug\b|herstel|\bstand\b|advies|nieuw spel|training|statistiek|klaar|volgende/.test(low))return true;
-  if(view!=='train'&&/\b(bust|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low))return true;
+  if(view!=='train'&&/\b(bust|burst|boost|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low))return true;
   if(view==='train'&&T&&!T.done&&/raak|vooruit|verder|\bmis\b|niks|niets|\bgeen\b|klaar|volgende/.test(low))return true;
   if(view!=='train'&&arith(low))return true;
   const p=parse(low);
@@ -1156,7 +1189,9 @@ if(SR){
       if(!r.isFinal){M.interim={t:r[0].transcript,d:Date.now()};const tx=r[0].transcript.trim();if(!M.ih.length||M.ih.at(-1).t!==tx)M.ih.push({t:tx,d:Date.now()});if(!busy)$('heard').textContent='🎙️ '+r[0].transcript+' …';continue}
       // Chrome geeft meerdere gokken: kies de eerste die als score of commando klopt
       const alts=[...r].map(a=>a.transcript.trim()).filter(Boolean);
-      const best=stutter(alts.find(understood)||alts[0]);
+      let pick=alts.find(understood)||alts[0];
+      const longer=alts.find(a=>a!==pick&&a.length>pick.length&&a.toLowerCase().endsWith(pick.toLowerCase())&&understood(a));if(longer)pick=longer;
+      const best=stutter(pick);
       if(busy){if(!best||isEcho(best)){if(best)vlog('chrome',best,alts,'(genegeerd: app praatte)');continue}speechSynthesis.cancel();speaking=false}   // jij praat door de app heen: app stopt
       M.interim=null;
       if(best)handle(best,false,'chrome',alts);
