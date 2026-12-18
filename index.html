@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a0e0c">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DartStem">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
@@ -166,7 +166,8 @@ th{color:var(--mut);font-weight:600}
 
 #logBox{width:100%;height:180px;margin-top:8px;font:12px/1.4 Consolas,monospace;background:rgba(0,0,0,.4);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px}
 /* ---------- Telefoon ---------- */
-html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+html,body{-webkit-text-size-adjust:100%;touch-action:pan-y;overscroll-behavior:none;overflow-x:hidden}
+*{-webkit-tap-highlight-color:transparent}
 @media(max-width:560px){
   body{padding:0 10px 24px}
   .hero{padding-top:18px}.hero h1{font-size:60px}
@@ -197,30 +198,65 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
   .status{margin:0 0 6px;padding:5px 12px;display:flex;gap:12px;align-items:baseline;white-space:nowrap;overflow:hidden}
   #heard,#msg{overflow:hidden;text-overflow:ellipsis;margin:0}#heard{flex:none;max-width:40%}
   /* Liggend: Luister-knop onderin (bovenaan pakt Safari de tik zelf), volumebalk staand aan de rechterkant */
-  body{padding-right:24px}
   #mic{display:none}#mic2{display:block;min-width:0;padding:7px 18px;font-size:15px}
-  body.vuon #vu{display:none}body.vuon #vu2{display:block}
-  #vu2{position:fixed;right:6px;top:56px;bottom:56px;width:10px;height:auto;margin:0;border-radius:5px;z-index:4}
-  #vu2 i{position:absolute;left:0;right:0;bottom:0;width:auto;height:var(--lv,0);transition:height .06s linear}
-  #vu2 b{left:0;right:0;top:auto;width:auto;height:2px;bottom:var(--th,25%)}
-  #x01 .col .now{display:none}
-  /* Kolom per speler: links de stand, rechtsboven klein de laatste worpen, onderin groot waar je op mikt */
-  #x01 .col{grid-template-rows:minmax(0,1fr) auto}
-  #x01 .col .L{grid-column:1;grid-row:1}
-  #x01 .col .R{display:contents}
-  #x01 .col .hist{grid-column:2;grid-row:1;margin-top:0}
-  #x01 .col .hist .h:nth-child(n+5){display:none}
-  #x01 .col .hist .h b,#x01 .col .hist .lbl+.h b{font-size:18px}
-  #x01 .col .aim{grid-column:1/-1;grid-row:2;margin-top:4px;padding:4px 6px}
-  #x01 .col .aim .lbl{display:none}
-  #x01 .col .aim .route{font-size:clamp(30px,min(15vh,calc(15vw / var(--c))),110px);line-height:1}
-  #x01 .col .L{min-height:0;overflow:hidden}
-  #x01 .col .rest{font-size:clamp(48px,min(21vh,calc(24vw / var(--c))),120px)!important}
-  #x01 .col .st{font-size:12px}
   .col .aim small{font-size:13px}
-  .ctrl input,.ctrl button{padding:7px 12px;font-size:14px}
+  .ctrl button{padding:7px 12px;font-size:14px}
   .turn{padding:8px;margin:4px 0}.turn .trophy{font-size:36px}.turn .btns{margin-top:6px}
   #gs span{font-size:min(16vw,110px)}
+}
+/* ---------- Spelscherm: wie aan de beurt is groot, de rest klein ---------- */
+body.play{padding-bottom:0;padding-right:22px}
+#v-play{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#x01,#trn{flex:1;min-height:0;display:flex;flex-direction:column}
+#trn{overflow:auto}
+#x01 .cols{flex:1;min-height:0;display:flex;gap:8px;margin:4px 0 8px}
+#x01 .col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;padding:8px 6px;margin:0;container-type:size;overflow:hidden;transition:flex-grow .35s ease,opacity .2s}
+#x01 .col.cur{flex-grow:2.6}
+#x01 .cols[data-n="1"] .col{flex-grow:1}
+#x01 .col .now{display:none}
+#x01 .col .ch{font-size:clamp(14px,min(9cqh,10cqw),40px);max-width:100%}
+#x01 .col .ch .av{width:1.3em;height:1.3em;font-size:.85em}
+#x01 .col .rest{margin:0;line-height:.9;font-size:clamp(40px,min(38cqh,42cqw),420px)}
+#x01 .col.sm .rest{font-size:clamp(34px,min(30cqh,44cqw),220px);color:#ddd}
+#x01 .col .aim{width:100%;margin:0;padding:2px 4px 4px}
+#x01 .col .aim .lbl{display:none}
+#x01 .col .aim .route{font-size:clamp(26px,min(24cqh,14cqw),200px);line-height:1}
+#x01 .col .aim small{font-size:clamp(11px,min(5cqh,5cqw),22px)}
+#x01 .col.sm .aim{display:none}
+#x01 .col .st{font-size:clamp(11px,min(4.5cqh,5cqw),18px)}
+#x01 .col .last{display:none;width:100%;border-radius:12px;border:2px solid rgba(47,179,107,.45);background:rgba(47,179,107,.10);padding:2px 4px}
+#x01 .col.sm .last,#x01 .cols[data-n="1"] .last{display:block}
+#x01 .col .last small{display:block;font-size:clamp(10px,min(5cqh,7cqw),18px);color:var(--mut);text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+#x01 .col .last b{display:block;font-family:var(--bb);font-weight:400;line-height:.95;color:var(--acc);font-size:clamp(30px,min(26cqh,40cqw),200px)}
+#x01 .col .last b.bust{color:var(--red)}
+#x01 .col .darts{width:100%}
+#x01 .col .darts div{font-size:clamp(18px,min(10cqh,8cqw),60px)}
+.vu2{position:fixed;right:5px;top:60px;bottom:70px;width:10px;height:auto;margin:0;border-radius:5px;z-index:4}
+body.vuon #vu{display:none}body.vuon.play #vu2{display:block}
+#vu2 i{position:absolute;left:0;right:0;bottom:0;width:auto;height:var(--lv,0);transition:height .06s linear}
+#vu2 b{left:0;right:0;top:auto;width:auto;height:2px;bottom:var(--th,25%)}
+.ctrl{align-items:stretch}
+.ctrl .grow{flex:1}
+#padBtn{font-weight:800}
+@media (orientation:portrait){.ctrl{gap:6px}.ctrl button{padding-left:12px;padding-right:12px}#padBtn .lb{display:none}#padBtn{font-size:22px}}
+#snd.on{border-color:var(--acc);color:var(--acc)}
+#txt{display:none}#txt.wispr{display:block;flex:1}
+/* Toetsenblok */
+#pad{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:10px}
+#pad .box{width:min(92vw,360px);background:#121815;border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#pad .disp{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#pad .disp div{flex:1;font-family:var(--bb);font-size:56px;line-height:1;text-align:center;color:var(--gold);min-height:58px;letter-spacing:.04em}
+#pad .disp div:empty::before{content:'score';color:rgba(245,239,224,.25)}
+#pad .disp button{flex:none;padding:8px 12px}
+#pad .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pad .keys button{font-size:30px;font-weight:700;padding:12px 0;border-radius:14px}
+#pad .keys .bs{background:var(--red);border-color:var(--red);color:#fff}
+#pad .keys .ok{background:var(--acc);border-color:var(--acc);color:#04140a}
+@media(orientation:landscape) and (max-height:540px){
+  #pad .box{width:min(70vw,520px);display:grid;grid-template-columns:1fr 1.3fr;gap:12px;align-items:center}
+  #pad .disp{flex-direction:column;margin:0}
+  #pad .keys button{font-size:24px;padding:6px 0}
+  .vu2{top:48px;bottom:56px}
 }
 /* ---------- Effecten ---------- */
 .pop{animation:pop .35s ease-out}
@@ -270,12 +306,14 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 
 <!-- ============ Spelscherm (spel én training) ============ -->
 <section id="v-play" hidden>
-  <div id="vu2" class="vu" title="Volume: groen = de app hoort je praten"><i></i><b></b></div>
+  <div id="vu2" class="vu vu2" title="Volume: groen = de app hoort je praten"><i></i><b></b></div>
   <div class="bar"><button class="back" id="menu">← Menu</button><div class="t" id="ptitle"></div><button id="mic">🎤 Luister</button></div>
   <div id="x01"><div class="card turn" id="turn" hidden></div><div class="cols" id="cols"></div></div>
   <div id="trn"><div class="card turn" id="tbanner" hidden></div><div class="cols" id="tcols"></div></div>
   <div class="card status"><div id="heard">Druk op Luister en zeg je score.</div><div id="vu" class="vu" title="Volume: groen = de app hoort je praten"><i></i><b></b></div><div id="msg"></div></div>
-  <div class="ctrl"><button id="mic2">🎤 Luister</button><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"></div>
+  <div class="ctrl"><button id="mic2">🎤 Luister</button><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"><span class="grow"></span><button id="padBtn" title="Score intoetsen">🔢<span class="lb"> Intoetsen</span></button><button id="snd" title="Geluid aan/uit">🔇</button></div>
+  <div id="pad" hidden><div class="box"><div class="disp"><div id="padVal"></div><button id="padX" aria-label="Sluiten">✕</button></div>
+    <div class="keys"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="bs" class="bs" aria-label="Wissen">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok" aria-label="Invoeren">⏎</button></div></div></div>
 </section>
 
 <!-- ============ Statistiek ============ -->
@@ -294,7 +332,7 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
     <label class="chk"><input type="checkbox" id="s-wake"> Wekwoord: begin elke zin met "dart" (voor rumoerige ruimtes)</label>
     <label class="chk"><input type="checkbox" id="s-wispr"> Wispr-modus: typveld staat altijd klaar en verwerkt je score vanzelf</label>
     <label class="chk"><input type="checkbox" id="s-vu"> Volumemeter: laat zien of de app je hoort</label>
-    <label class="chk"><input type="checkbox" id="s-speak"> App praat terug (standaard uit)</label>
+    <label class="chk"><input type="checkbox" id="s-speak"> Geluid: de app zegt je score, en bij een uitgooi hoeveel je over hebt (ook met 🔇/🔊 in het spel)</label>
     <label>Spreeksnelheid<input type="range" id="s-rate" min="0.7" max="1.5" step="0.05"></label>
   </div>
   <div class="card">
@@ -497,6 +535,7 @@ function endTurn(bust,s,n){
   const q=curP();
   // Kort houden: zolang de app praat kan hij jou slechter verstaan
   const fin=q.rest<=170&&checkout(q.rest,3)?' '+advice(q.rest,3):'';
+  SPK=(bust?'Bust':String(s))+(fin?`. ${solo?'':q.name+', '}${q.rest} over.`:'.');
   return solo?`Nog ${q.rest}.${fin}`:`${q.name}, ${q.rest}.${fin}`;
 }
 function legWon(w,fin){
@@ -516,6 +555,7 @@ function legWon(w,fin){
   // Alleen de winnende beurt kan nog terug (bijv. als het eigenlijk bust was)
   G.undo=last?[last]:[];G.wonS=wonS;
   const multi=G.players.length>1,stand=G.players.map(p=>`${p.name} ${p.legs}`).join(', ');
+  SPK=`Game shot! ${multi?w.name+' ':''}${fin} uit.`;
   if(w.legs>=G.legsToWin){
     G.over=true;
     return `Game shot! ${w.name} gooit ${fin} uit in ${legDarts} pijlen${multi?' en wint de wedstrijd':''}. Gemiddelde ${(w.mScored/w.mDarts*3).toFixed(1)}.`;
@@ -925,7 +965,7 @@ const X01M=['501','301','701'];
 function show(v){
   const wasPlay=view==='game'||view==='train',isPlay=v==='game'||v==='train';
   if(wasPlay&&!isPlay&&listening)$('mic').click();      // microfoon uit als je het spel verlaat
-  view=v;
+  view=v;document.body.classList.toggle('play',v==='game'||v==='train');
   $('v-home').hidden=v!=='home';$('v-play').hidden=!isPlay;$('v-stats').hidden=v!=='stats';$('v-set').hidden=v!=='set';
   $('x01').hidden=v!=='game';$('trn').hidden=v!=='train';
   if(!isPlay){$('heard').textContent='Druk op Luister en zeg je score.';$('msg').textContent=''}
@@ -978,15 +1018,16 @@ function renderGame(){
   cols.innerHTML=G.players.map((p,i)=>{
     const cur=i===G.cur&&!G.over,r=cur?p.rest-tSum():p.rest,k=cur?3-G.turn.length:3,aim=G.over?null:aimFor(r,k);
     const hist=(p.hist||[]).slice(0,5);
-    return`<div class="card col ${cur?'cur':''}" style="--pc:${p.col}">
-      <div class="L"><div class="now">${cur&&multi?'▶ aan de beurt':''}</div>
+    const lh=(p.hist||[])[0],last=lh?lh.s:null;
+    return`<div class="card col ${cur?'cur':'sm'}" style="--pc:${p.col}">
+      <div class="now">${cur&&multi?'▶ aan de beurt':''}</div>
       <div class="ch">${av(p.name,p.col)}<span class="n">${esc(p.name)}</span></div>
       ${G.legsToWin>1?legDots(p):''}
       <div class="rest">${r}</div>
+      ${cur&&G.turn.length?`<div class="darts">${[0,1,2].map(j=>`<div>${G.turn[j]?G.turn[j].l:''}</div>`).join('')}</div>`:''}
+      ${aim&&cur?`<div class="aim"><div class="lbl">Mik op</div><div class="route">${aim.route.map(esc).join(' · ')}</div><small>${aim.sub}</small></div>`:''}
+      <div class="last"><small>gegooid</small><b class="${last==='Bust'?'bust':''}">${last??'–'}</b></div>
       <div class="st">Gem. ${avgOf(p)} · ${p.mDarts+p.darts} pijlen</div>
-      ${cur&&G.turn.length?`<div class="darts">${[0,1,2].map(j=>`<div>${G.turn[j]?G.turn[j].l:''}</div>`).join('')}</div>`:''}</div>
-      <div class="R">${aim?`<div class="aim"><div class="lbl">Mik op</div><div class="route">${aim.route.map(esc).join(' · ')}</div><small>${aim.sub}</small></div>`:''}
-      <div class="hist"><div class="lbl">Laatste worpen</div>${hist.length?hist.map(h=>`<div class="h ${h.s==='Bust'?'bust':''}"><span>${esc(h.d||'')}${h.out?' 🎯':''}</span><b>${h.s}</b></div>`).join(''):'<div class="none">Nog niet gegooid</div>'}</div></div>
     </div>`}).join('');
 }
 function renderTrain(){
@@ -1109,7 +1150,7 @@ function handle(raw,typed,src,alts){
   const e=vlog(src||(typed?'typ':'spraak'),raw,alts);
   if(!typed&&src!=='knop')spokenMeta(e);
   if(/correctie|ongedaan|\bterug\b|herstel/.test(String(raw).toLowerCase())){e.u=true;markPrev(e)}
-  lastMsg=null;
+  lastMsg=null;SPK=null;
   try{handle0(said,typed)}finally{e.r=lastMsg||'(niets gedaan)';vsave()}
 }
 function handle0(raw,typed){
@@ -1143,18 +1184,21 @@ function splitTurns(low){const n=toNums(low);return n&&n.length>1&&n.every(x=>x<
 // ================= Spraak =================
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,listening=false,speaking=false;
+// Wat de app hardop zegt na een beurt: kort. Alleen de score, en bij een uitgooi hoeveel er over is.
+let SPK=null;
 function say(t){
   render();
   if(!t)return;
   $('msg').textContent=t;lastMsg=t;
+  const spk=SPK||t;SPK=null;
   if(!S.set.speak||!window.speechSynthesis)return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(t);u.lang='nl-NL';u.rate=+S.set.rate||1;
+  const u=new SpeechSynthesisUtterance(spk);u.lang='nl-NL';u.rate=+S.set.rate||1;
   const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('nl'));if(v)u.voice=v;
   // De microfoon blijft aan. Wat binnenkomt terwijl de app praat, wordt alleen genegeerd als het de app zelf is (echo).
-  lastSaid=t;
+  lastSaid=spk;
   u.onstart=()=>{speaking=true};
-  u.onend=u.onerror=()=>{speaking=false;quietUntil=Date.now()+350};
+  u.onend=u.onerror=()=>{speaking=false;quietUntil=Date.now()+800};
   speechSynthesis.speak(u);
 }
 let quietUntil=0,lastSaid='';
@@ -1491,6 +1535,31 @@ document.addEventListener('click',e=>{if(S.set.wispr&&e.target.closest('button')
 $('s-wispr').checked=S.set.wispr;
 $('s-wispr').onchange=()=>{S.set.wispr=$('s-wispr').checked;save();wisprUI()};
 wisprUI();
+// ================= Toetsenblok =================
+// Alleen cijfers: 1-9, 0, wissen (rood) en invoeren (groen). Telt wat je typt in plaats van wat je zegt.
+let padV='';
+const padShow=()=>{$('padVal').textContent=padV};
+function padOpen(){padV='';padShow();$('pad').hidden=false}
+function padClose(){$('pad').hidden=true}
+function padKey(k){
+  if(k==='bs')padV=padV.slice(0,-1);
+  else if(k==='ok'){const v=padV;padClose();if(v!=='')handle(String(+v),true,'toets');return}
+  else if(padV.length<3)padV=(padV==='0'?'':padV)+k;
+  padShow();
+}
+$('padBtn').onclick=padOpen;$('padX').onclick=padClose;
+$('pad').onclick=e=>{if(e.target.id==='pad')padClose();const b=e.target.closest('[data-k]');if(b)padKey(b.dataset.k)};
+document.addEventListener('keydown',e=>{if($('pad').hidden)return;
+  if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==='Backspace')padKey('bs');else if(e.key==='Enter')padKey('ok');else if(e.key==='Escape')padClose();else return;
+  e.preventDefault()});
+// ================= Geluid aan/uit in het spel =================
+function sndUI(){$('snd').textContent=S.set.speak?'🔊':'🔇';$('snd').classList.toggle('on',!!S.set.speak);$('s-speak').checked=!!S.set.speak}
+$('snd').onclick=()=>{S.set.speak=!S.set.speak;save();sndUI();if(S.set.speak&&window.speechSynthesis){SPK='Geluid aan.';say('Geluid aan.')}else{try{speechSynthesis.cancel()}catch(e){}}};
+$('s-speak').addEventListener('change',sndUI);sndUI();
+// ================= Nergens zoomen =================
+for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<300&&!e.target.closest('input,select,textarea'))e.preventDefault();lastTap=n},{passive:false});
 buildFIN();render();
 // Installeerbaar en offline bruikbaar (alleen op de echte https-site)
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
