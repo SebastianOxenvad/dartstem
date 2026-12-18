@@ -258,6 +258,26 @@ body.vuon #vu{display:none}body.vuon.play #vu2{display:block}
   #pad .keys button{font-size:24px;padding:6px 0}
   .vu2{top:48px;bottom:56px}
 }
+/* ---------- Spelscherm: rustig, alleen wat je van afstand moet zien ---------- */
+body.play:not(.heard) #status{display:none}
+body.play .ctrl{gap:6px;margin-top:2px}
+body.play .ctrl button{padding:6px 11px;font-size:14px;opacity:.85}
+body.play .ctrl #mic2{opacity:1}
+#padBtn{font-size:18px}
+#padBtn .lb{font-size:14px}
+@media (orientation:portrait){
+  #x01 .cols{flex-direction:column}
+  #x01 .col.sm{flex-direction:row;justify-content:space-around;align-items:center;padding:4px 10px}
+  #x01 .col.sm .ch{flex-direction:column;gap:2px;flex:none;width:24%;font-size:clamp(13px,min(16cqh,5.5cqw),26px)}
+  #x01 .col.sm .ch .n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #x01 .col.sm .rest{font-size:clamp(34px,min(72cqh,24cqw),220px)}
+  #x01 .col.sm .last{padding:2px 10px}
+  #x01 .col.sm .last small{font-size:clamp(9px,min(12cqh,4cqw),16px)}
+  #x01 .col.sm .last b{font-size:clamp(26px,min(52cqh,20cqw),150px)}
+  #x01 .col.sm .st,#x01 .col.sm .lg,#x01 .col.sm .now{display:none}
+  #x01 .col.cur .rest{font-size:clamp(40px,min(34cqh,60cqw),420px)}
+  #x01 .col.cur .aim .route{font-size:clamp(26px,min(20cqh,22cqw),200px)}
+}
 /* ---------- Effecten ---------- */
 .pop{animation:pop .35s ease-out}
 @keyframes pop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -279,12 +299,7 @@ body.vuon #vu{display:none}body.vuon.play #vu2{display:block}
   </div>
   <button id="resume" class="resume" hidden></button>
   <div class="card">
-    <div class="step"><i>1</i>Wie doen er mee?</div>
-    <div class="chips" id="chips"></div>
-    <div class="add"><input id="pname" placeholder="Naam toevoegen" maxlength="16" autocomplete="off"><button id="padd" aria-label="Speler toevoegen">+</button></div>
-  </div>
-  <div class="card">
-    <div class="step"><i>2</i>Wat gaan we spelen?</div>
+    <div class="step">Wat gaan we spelen?</div>
     <div class="tiles">
       <button class="tile" data-m="501"><b>501</b><small>Klassiek</small></button>
       <button class="tile" data-m="301"><b>301</b><small>Kort potje</small></button>
@@ -298,10 +313,28 @@ body.vuon #vu{display:none}body.vuon.play #vu2{display:block}
       <button class="tile" data-m="scoring"><span class="ic">🔥</span><small>Scoring T20</small></button>
       <button class="tile" data-m="killer"><span class="ic">🔪</span><small>Killer</small></button>
     </div>
+  </div>
+  <div class="links"><button data-v="stats">📊 Statistiek</button><button data-v="set">⚙️ Instellingen</button></div>
+</section>
+
+<!-- ============ Spel instellen (na het kiezen van een spel) ============ -->
+<section id="v-setup" hidden>
+  <div class="bar"><button class="back" data-home>← Spellen</button><div class="t" id="stitle"></div><span class="sp"></span></div>
+  <div class="card">
+    <div class="step"><i>1</i>Met wie?</div>
+    <div class="chips" id="chips"></div>
+    <div class="add"><input id="pname" placeholder="Naam toevoegen" maxlength="16" autocomplete="off"><button id="padd" aria-label="Speler toevoegen">+</button></div>
+  </div>
+  <div class="card">
+    <div class="step"><i>2</i>Spelregels</div>
     <div id="opts"></div>
   </div>
+  <div class="card">
+    <div class="step"><i>3</i>Spraak</div>
+    <label class="chk"><input type="checkbox" id="u-listen"> 🎤 Luisteren: de app luistert meteen als je op Start drukt</label>
+    <label class="chk"><input type="checkbox" id="u-speak"> 🔊 Meepraten: de app zegt wat er gegooid is, en bij een uitgooi wat je over hebt</label>
+  </div>
   <button id="go" class="go">🎯 Start spel</button>
-  <div class="links"><button data-v="stats">📊 Statistiek</button><button data-v="set">⚙️ Instellingen</button></div>
 </section>
 
 <!-- ============ Spelscherm (spel én training) ============ -->
@@ -310,8 +343,8 @@ body.vuon #vu{display:none}body.vuon.play #vu2{display:block}
   <div class="bar"><button class="back" id="menu">← Menu</button><div class="t" id="ptitle"></div><button id="mic">🎤 Luister</button></div>
   <div id="x01"><div class="card turn" id="turn" hidden></div><div class="cols" id="cols"></div></div>
   <div id="trn"><div class="card turn" id="tbanner" hidden></div><div class="cols" id="tcols"></div></div>
-  <div class="card status"><div id="heard">Druk op Luister en zeg je score.</div><div id="vu" class="vu" title="Volume: groen = de app hoort je praten"><i></i><b></b></div><div id="msg"></div></div>
-  <div class="ctrl"><button id="mic2">🎤 Luister</button><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"><span class="grow"></span><button id="padBtn" title="Score intoetsen">🔢<span class="lb"> Intoetsen</span></button><button id="snd" title="Geluid aan/uit">🔇</button></div>
+  <div class="card status" id="status"><div id="heard">Druk op Luister en zeg je score.</div><div id="vu" class="vu" title="Volume: groen = de app hoort je praten"><i></i><b></b></div><div id="msg"></div></div>
+  <div class="ctrl"><button id="mic2">🎤 Luister</button><span class="grow"></span><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"><button id="padBtn" title="Score intoetsen">🔢<span class="lb"> Intoetsen</span></button><button id="snd" title="Geluid aan/uit" hidden>🔇</button></div>
   <div id="pad" hidden><div class="box"><div class="disp"><div id="padVal"></div><button id="padX" aria-label="Sluiten">✕</button></div>
     <div class="keys"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="bs" class="bs" aria-label="Wissen">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok" aria-label="Invoeren">⏎</button></div></div></div>
 </section>
@@ -331,6 +364,7 @@ body.vuon #vu{display:none}body.vuon.play #vu2{display:block}
     <label>Whisper-model<select id="s-model"><option value="tiny">Tiny – snelst, ±40 MB</option><option value="base">Base – aanrader, ±80 MB</option><option value="small">Small – beste, ±250 MB, trager</option></select></label>
     <label class="chk"><input type="checkbox" id="s-wake"> Wekwoord: begin elke zin met "dart" (voor rumoerige ruimtes)</label>
     <label class="chk"><input type="checkbox" id="s-wispr"> Wispr-modus: typveld staat altijd klaar en verwerkt je score vanzelf</label>
+    <label class="chk"><input type="checkbox" id="s-heard"> Laat in het spel zien wat de app hoort (tekstregel)</label>
     <label class="chk"><input type="checkbox" id="s-vu"> Volumemeter: laat zien of de app je hoort</label>
     <label class="chk"><input type="checkbox" id="s-speak"> Geluid: de app zegt je score, en bij een uitgooi hoeveel je over hebt (ook met 🔇/🔊 in het spel)</label>
     <label>Spreeksnelheid<input type="range" id="s-rate" min="0.7" max="1.5" step="0.05"></label>
@@ -714,6 +748,7 @@ function gameHandle(low){
 // ================= Training & spelletjes (meerdere spelers, om de beurt) =================
 const TT={clock:'Rond de klok',doubles:'Doubles',c121:'121 uitgooien',scoring:'Scoring T20',killer:'Killer'};
 const TRULES={
+ x01:'Iedereen begint op het startgetal en gooit om de beurt 3 pijlen. Zeg na je beurt je score, bijv. "85", "mis" of "bust". Je moet <b>precies op 0</b> uitkomen en <b>eindigen op een dubbel</b> (of de bull). Kom je onder 0, op 1, of op 0 zonder dubbel, dan is het <b>bust</b>: je score telt niet. Ga je ver weg? Zeg "correctie" om de vorige beurt terug te draaien.',
  clock:'Raak je doel en ga door naar het volgende getal. <b>Dubbel</b> = één getal overslaan, <b>triple</b> = twee overslaan. <b>Alle 3 pijlen raak</b> = nog een beurt. Na het laatste getal nog <b>3 punten op de bull</b>: rood = 2, groen = 1. Zeg alleen wat je raakt: "20 en 19", "dubbel 18", of "twee vooruit". Niks geraakt: "mis".',
  doubles:'Iedereen krijgt om de beurt een <b>willekeurige dubbel</b>. Raak je hem, dan krijg je een punt en een nieuwe dubbel; mis je, dan blijft hij staan. Zeg "raak", "2 raak", "dubbel 16" of "mis". Meeste punten na de laatste beurt wint.',
  c121:'Begin op <b>121</b> en gooi uit (op een dubbel) binnen <b>9 pijlen</b>. Gelukt: volgend doel <b>+1</b>. Niet gelukt: doel <b>−1</b>. Gooi je uit in je eerste 3 pijlen, dan wordt dat je <b>bodem</b>: lager ga je niet meer. Zeg je beurtscore, bijv. "60". Hoogste doel na de laatste poging wint.',
@@ -966,7 +1001,7 @@ function show(v){
   const wasPlay=view==='game'||view==='train',isPlay=v==='game'||v==='train';
   if(wasPlay&&!isPlay&&listening)$('mic').click();      // microfoon uit als je het spel verlaat
   view=v;document.body.classList.toggle('play',v==='game'||v==='train');
-  $('v-home').hidden=v!=='home';$('v-play').hidden=!isPlay;$('v-stats').hidden=v!=='stats';$('v-set').hidden=v!=='set';
+  $('v-home').hidden=v!=='home';$('v-setup').hidden=v!=='setup';$('v-play').hidden=!isPlay;$('v-stats').hidden=v!=='stats';$('v-set').hidden=v!=='set';
   $('x01').hidden=v!=='game';$('trn').hidden=v!=='train';
   if(!isPlay){$('heard').textContent='Druk op Luister en zeg je score.';$('msg').textContent=''}
   scrollTo(0,0);render();
@@ -988,6 +1023,8 @@ function renderHome(){
   $('opts').innerHTML=(o?`<div class="sub">${o.label}</div><div class="seg">${o.vals.map(([v,l])=>`<button data-o="${o.key}" data-ov="${v}" class="${String(v)===String(cur)?'sel':''}">${l}</button>`).join('')}</div>`:'')
     +(TRULES[m]?`<div class="rules">${TRULES[m]}</div>`:'');
   $('go').textContent=x?'🎯 Start spel':'🎯 Start training';
+  $('stitle').textContent=x?S.set.mode:TT[S.set.mode]||'';
+  $('u-listen').checked=S.set.listen!==false;$('u-speak').checked=!!S.set.speak;
   const r=$('resume');
   if(G&&!G.over){r.hidden=false;r.textContent=`▶ Verder met je ${G.start}-spel`}
   else if(T&&!T.done){r.hidden=false;r.textContent=`▶ Verder met ${TT[T.type]}`}
@@ -1081,7 +1118,7 @@ function renderTrain(){
     </div>`}).join('');
 }
 function render(){
-  if(view==='home')renderHome();
+  if(view==='home'||view==='setup')renderHome();
   if(view==='game')renderGame();
   if(view==='train')renderTrain();
   if(view==='stats')renderStats();
@@ -1366,12 +1403,15 @@ function addPlayer(){
 $('padd').onclick=addPlayer;
 $('pname').onkeydown=e=>{if(e.key==='Enter')addPlayer()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;S.set.players.splice(+b.dataset.del,1);S.set.names=S.set.players.join(', ');save();render()};
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.set.mode=b.dataset.m;if(X01M.includes(b.dataset.m))S.set.start=+b.dataset.m;save();render()});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.set.mode=b.dataset.m;if(X01M.includes(b.dataset.m))S.set.start=+b.dataset.m;save();show('setup')});
+$('u-listen').onchange=()=>{S.set.listen=$('u-listen').checked;save()};
+$('u-speak').onchange=()=>{S.set.speak=$('u-speak').checked;save();sndUI()};
 $('opts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const v=/^\d+$/.test(b.dataset.ov)?+b.dataset.ov:b.dataset.ov;if(b.dataset.o==='legs')S.set.legs=v;else TOPT()[b.dataset.o]=v;save();render()};
 $('go').onclick=()=>{
   if($('pname').value.trim())addPlayer();
   if(S.set.mode==='killer'&&S.set.players.length<2)return alert('Killer speel je met minstens twee spelers. Voeg eerst nog een speler toe.');
   say(X01M.includes(S.set.mode)?newMatch():startTrain(S.set.mode));
+  if(S.set.listen!==false&&!listening)$('mic').click();   // luisteren aan = meteen luisteren
 };
 $('resume').onclick=()=>show(G&&!G.over?'game':'train');
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
@@ -1556,6 +1596,8 @@ document.addEventListener('keydown',e=>{if($('pad').hidden)return;
 function sndUI(){$('snd').textContent=S.set.speak?'🔊':'🔇';$('snd').classList.toggle('on',!!S.set.speak);$('s-speak').checked=!!S.set.speak}
 $('snd').onclick=()=>{S.set.speak=!S.set.speak;save();sndUI();if(S.set.speak&&window.speechSynthesis){SPK='Geluid aan.';say('Geluid aan.')}else{try{speechSynthesis.cancel()}catch(e){}}};
 $('s-speak').addEventListener('change',sndUI);sndUI();
+const heardUI=()=>{document.body.classList.toggle('heard',!!S.set.heard);$('s-heard').checked=!!S.set.heard};
+$('s-heard').onchange=()=>{S.set.heard=$('s-heard').checked;save();heardUI()};heardUI();
 // ================= Nergens zoomen =================
 for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
