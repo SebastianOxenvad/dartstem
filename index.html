@@ -278,6 +278,22 @@ body.play .ctrl #mic2{opacity:1}
   #x01 .col.cur .rest{font-size:clamp(40px,min(34cqh,60cqw),420px)}
   #x01 .col.cur .aim .route{font-size:clamp(26px,min(20cqh,22cqw),200px)}
 }
+/* Cijfers zo groot als past: rest, uitgooi en "gegooid" schalen mee met de kaart en met hoeveel tekens het zijn */
+#x01 .col.sm .ch .n{display:none}
+#x01 .col.sm .ch .av{--s:clamp(28px,min(16cqh,14cqw),60px);width:var(--s);height:var(--s);font-size:calc(var(--s)*.62)}
+#x01 .col.cur .rest{font-size:clamp(40px,min(44cqh,calc(150cqw / var(--dl))),560px)}
+#x01 .col.cur .aim .route{font-size:clamp(24px,min(25cqh,calc(240cqw / var(--rl))),260px);letter-spacing:.01em}
+#x01 .col.cur .aim small{font-size:clamp(11px,min(4.5cqh,4.5cqw),20px)}
+#x01 .col.cur .st{font-size:clamp(10px,min(3.6cqh,4cqw),16px);opacity:.7}
+#x01 .col.cur .ch{font-size:clamp(14px,min(7cqh,8cqw),40px)}
+#x01 .col.sm .rest{font-size:clamp(34px,min(34cqh,calc(120cqw / var(--dl))),300px)}
+#x01 .col.sm .last b{font-size:clamp(28px,min(26cqh,calc(110cqw / var(--ll))),220px)}
+@media (orientation:portrait){
+  #x01 .col.sm .ch{width:auto}
+  #x01 .col.sm .rest{flex:1;text-align:center;font-size:clamp(34px,min(82cqh,calc(78cqw / var(--dl))),300px)}
+  #x01 .col.sm .last{flex:none;width:38%}
+  #x01 .col.sm .last b{font-size:clamp(26px,min(56cqh,calc(62cqw / var(--ll))),200px)}
+}
 /* ---------- Effecten ---------- */
 .pop{animation:pop .35s ease-out}
 @keyframes pop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -1021,7 +1037,7 @@ function renderHome(){
   document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('sel',b.dataset.m===S.set.mode));
   const x=X01M.includes(S.set.mode),m=x?'x01':S.set.mode,o=OPTS[m],cur=o&&(o.key==='legs'?S.set.legs:TOPT()[o.key]);
   $('opts').innerHTML=(o?`<div class="sub">${o.label}</div><div class="seg">${o.vals.map(([v,l])=>`<button data-o="${o.key}" data-ov="${v}" class="${String(v)===String(cur)?'sel':''}">${l}</button>`).join('')}</div>`:'')
-    +(TRULES[m]?`<div class="rules">${TRULES[m]}</div>`:'');
+    ;
   $('go').textContent=x?'🎯 Start spel':'🎯 Start training';
   $('stitle').textContent=x?S.set.mode:TT[S.set.mode]||'';
   $('u-listen').checked=S.set.listen!==false;$('u-speak').checked=!!S.set.speak;
@@ -1060,10 +1076,10 @@ function renderGame(){
       <div class="now">${cur&&multi?'▶ aan de beurt':''}</div>
       <div class="ch">${av(p.name,p.col)}<span class="n">${esc(p.name)}</span></div>
       ${G.legsToWin>1?legDots(p):''}
-      <div class="rest">${r}</div>
+      <div class="rest" style="--dl:${Math.max(2,String(r).length)}">${r}</div>
       ${cur&&G.turn.length?`<div class="darts">${[0,1,2].map(j=>`<div>${G.turn[j]?G.turn[j].l:''}</div>`).join('')}</div>`:''}
-      ${aim&&cur?`<div class="aim"><div class="lbl">Mik op</div><div class="route">${aim.route.map(esc).join(' · ')}</div><small>${aim.sub}</small></div>`:''}
-      <div class="last"><small>gegooid</small><b class="${last==='Bust'?'bust':''}">${last??'–'}</b></div>
+      ${aim&&cur?`<div class="aim"><div class="lbl">Mik op</div><div class="route" style="--rl:${Math.max(3,aim.route.join(' · ').length)}">${aim.route.map(esc).join(' · ')}</div><small>${aim.sub}</small></div>`:''}
+      <div class="last"><small>gegooid</small><b class="${last==='Bust'?'bust':''}" style="--ll:${Math.max(2,String(last??'–').length)}">${last??'–'}</b></div>
       <div class="st">Gem. ${avgOf(p)} · ${p.mDarts+p.darts} pijlen</div>
     </div>`}).join('');
 }
