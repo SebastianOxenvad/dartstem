@@ -1278,7 +1278,7 @@ function understood(text){
   const v=p.total??(p.darts&&p.darts.length===1?p.darts[0].v:null);
   return !(v!=null&&[163,166,169,172,173,175,176,178,179].includes(v));
 }
-function startRec(){if(rec&&listening){try{rec.start()}catch(e){}}}
+function startRec(){if(rec&&listening){M.recT=Date.now();try{rec.start()}catch(e){}}}
 // iPhone: praten en luisteren tegelijk lukt niet; iOS zet dan de hele microfoon stil (ook de meter).
 // Daarom: vlak voor de app praat de microfoon netjes uit, en zodra hij klaar is alles weer aan.
 function micPause(){
@@ -1287,16 +1287,26 @@ function micPause(){
   try{rec.abort()}catch(e){}
   if(M.on)vuStop();
 }
+// Na praten een gloednieuwe herkenning: iOS negeert een herstart van de oude soms stilletjes
+function freshRec(){
+  if(!SR)return;
+  const old=rec;try{old&&old.abort()}catch(e){}
+  makeRec();startRec();
+}
 function micResume(){
   if(!M.pause)return;M.pause=false;
   if(!listening)return;
-  setTimeout(()=>{if(listening&&!M.pause){if(!M.recUp)startRec();vuStart()}},150);
+  setTimeout(()=>{if(listening&&!M.pause){freshRec();vuStart()}},150);
 }
 // Vangnet: staat luisteren aan maar draait de herkenning niet, start hem dan opnieuw
-setInterval(()=>{if(listening&&rec&&S.set.engine!=='whisper'&&!M.recUp&&!speaking&&!M.pause)startRec()},3000);
-if(SR){
-  rec=new SR();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=6;
+setInterval(()=>{
+  if(!listening||!rec||S.set.engine==='whisper'||speaking||M.pause||M.recUp)return;
+  if(Date.now()-(M.recT||0)>2500){M.fresh=(M.fresh||0)+1;freshRec()}
+},1000);
+function makeRec(){
+  const r=new SR();rec=r;M.recUp=false;M.recT=Date.now();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=6;
   rec.onresult=e=>{
+    if(r!==rec)return;
     if(M.burst)M.burst.got=true;
     for(let i=e.resultIndex;i<e.results.length;i++){
       const r=e.results[i];
@@ -1314,6 +1324,7 @@ if(SR){
     }
   };
   rec.onend=()=>{
+    if(r!==rec)return;
     M.recUp=false;
     // Halve zin die nooit afgemaakt werd: de herkenning stopte middenin
     if(M.interim&&listening){vlog('chrome','—',null,'(alleen half gehoord, herkenning stopte)').i=M.interim.t;vsave()}
@@ -1321,6 +1332,7 @@ if(SR){
     if(listening&&!M.pause){M.restarts++;setTimeout(startRec,250)}
   };
   rec.onerror=e=>{
+    if(r!==rec)return;
     if(e.error==='no-speech'||e.error==='aborted')return;
     vlog('systeem','Herkenningsfout',null,'('+e.error+')');
     // Botst de volumemeter met de herkenning? Dan meter uit en gewoon doorluisteren.
@@ -1333,7 +1345,7 @@ if(SR){
     if(e.error!=='network')setMic(false);
     say(why);
   };
-  rec.onstart=()=>{M.recUp=true;$('heard').textContent='🎙️ Luistert… zeg je worp'};
+  rec.onstart=()=>{if(r!==rec)return;M.recUp=true;$('heard').textContent='🎙️ Luistert… zeg je worp'};
   rec.onspeechstart=()=>{$('heard').textContent='🎙️ Ik hoor je…'};
 }
 $('mic2').onclick=()=>$('mic').click();
@@ -1358,6 +1370,7 @@ $('mic').onclick=()=>{
 // of als je praatte terwijl de Apple/Chrome-herkenning net opnieuw aan het opstarten was.
 const VU_TALK=25;
 const M={ih:[],on:false,stream:null,ctx:null,an:null,raf:0,hist:[],floor:0,talk:false,burst:null,quiet:0,recUp:false,restarts:0,misses:0,gaps:0,interim:null,failed:false};
+if(SR)makeRec();
 // "drie" ... (niets) ... "drie" komt binnen als "33". Stond "3" eerst lang (≥0,9 s) alleen in beeld,
 // dan was het een herhaling van 3. Zeg je vlot "drieëndertig", dan blijft het 33.
 function stutter(best){
@@ -1417,10 +1430,10 @@ function vuStop(){
 // Samenvatting als je stopt met luisteren
 function sessEnd(){
   if(!M.t0)return;
-  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart · ${M.kicks||0}× microfoon even uit voor praten · ${M.misses}× geluid zonder tekst (meestal pijlen op het bord) · ${M.gaps}× gepraat tijdens opstarten)`);
+  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart · ${M.kicks||0}× microfoon even uit voor praten · ${M.fresh||0}× herkenning vastgelopen en vervangen · ${M.misses}× geluid zonder tekst (meestal pijlen op het bord) · ${M.gaps}× gepraat tijdens opstarten)`);
   M.t0=0;
 }
-function sessStart(){M.t0=Date.now();M.restarts=M.misses=M.gaps=M.kicks=0;vlog('systeem','Luisteren gestart',null,'('+S.set.engine+(S.set.engine==='whisper'?' '+S.set.model:'')+')')}
+function sessStart(){M.t0=Date.now();M.restarts=M.misses=M.gaps=M.kicks=M.fresh=0;vlog('systeem','Luisteren gestart',null,'('+S.set.engine+(S.set.engine==='whisper'?' '+S.set.model:'')+')')}
 
 // Wake Lock: scherm aan houden tijdens het luisteren
 let wl=null;document.addEventListener('click',async()=>{try{if(!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');wl&&wl.addEventListener('release',()=>wl=null)}catch(e){}});
