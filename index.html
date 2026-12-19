@@ -589,6 +589,7 @@ function endTurn(bust,s,n){
   // Kort houden: zolang de app praat kan hij jou slechter verstaan
   const fin=q.rest<=170&&checkout(q.rest,3)?' '+advice(q.rest,3):'';
   SPK=(bust?'Bust':String(s))+(fin?`. ${solo?'':q.name+', '}${q.rest} over.`:'.');
+  CLIPS=[bust?'bust':'n'+s].concat(fin&&q.rest<=180?['n'+q.rest,'over']:[]);
   return solo?`Nog ${q.rest}.${fin}`:`${q.name}, ${q.rest}.${fin}`;
 }
 function legWon(w,fin){
@@ -608,7 +609,7 @@ function legWon(w,fin){
   // Alleen de winnende beurt kan nog terug (bijv. als het eigenlijk bust was)
   G.undo=last?[last]:[];G.wonS=wonS;
   const multi=G.players.length>1,stand=G.players.map(p=>`${p.name} ${p.legs}`).join(', ');
-  SPK=`Game shot! ${multi?w.name+' ':''}${fin} uit.`;
+  SPK=`Game shot! ${multi?w.name+' ':''}${fin} uit.`;CLIPS=['gameshot'];
   if(w.legs>=G.legsToWin){
     G.over=true;
     return `Game shot! ${w.name} gooit ${fin} uit in ${legDarts} pijlen${multi?' en wint de wedstrijd':''}. Gemiddelde ${(w.mScored/w.mDarts*3).toFixed(1)}.`;
@@ -1206,7 +1207,7 @@ function handle(raw,typed,src,alts){
   const e=vlog(src||(typed?'typ':'spraak'),raw,alts);
   if(!typed&&src!=='knop')spokenMeta(e);
   if(/correctie|ongedaan|\bterug\b|herstel/.test(String(raw).toLowerCase())){e.u=true;markPrev(e)}
-  lastMsg=null;SPK=null;
+  lastMsg=null;SPK=null;CLIPS=null;
   try{handle0(said,typed)}finally{e.r=lastMsg||'(niets gedaan)';vsave()}
 }
 function handle0(raw,typed){
@@ -1241,24 +1242,43 @@ function splitTurns(low){const n=toNums(low);return n&&n.length>1&&n.every(x=>x<
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,listening=false,speaking=false;
 // Wat de app hardop zegt na een beurt: kort. Alleen de score, en bij een uitgooi hoeveel er over is.
-let SPK=null;
+let SPK=null,CLIPS=null;
+// Praten gaat met korte geluidsfragmenten (snd/*.mp3) in plaats van de voorleesstem van de telefoon:
+// die voorleesstem zet op de iPhone de microfoon uit, gewone geluidjes niet. Zo blijft hij luisteren.
 function say(t){
   render();
   if(!t)return;
   $('msg').textContent=t;lastMsg=t;
   const spk=SPK||t;SPK=null;
-  if(!S.set.speak||!window.speechSynthesis)return;
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(spk);u.lang='nl-NL';u.rate=+S.set.rate||1;
-  const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('nl'));if(v)u.voice=v;
-  // De microfoon blijft aan. Wat binnenkomt terwijl de app praat, wordt alleen genegeerd als het de app zelf is (echo).
-  lastSaid=spk;
-  micPause();
-  let done=false;const fin=()=>{if(done)return;done=true;speaking=false;quietUntil=Date.now()+300;micResume()};
-  u.onstart=()=>{speaking=true};
-  u.onend=u.onerror=fin;
-  setTimeout(fin,1800+spk.length*110);                  // iOS meldt het einde soms niet
-  speechSynthesis.speak(u);
+  const c=CLIPS;CLIPS=null;
+  if(S.set.speak&&c)playClips(c,spk);
+}
+const AU={ctx:null,buf:{},busy:null};
+const CLIPKEYS=[...Array(181).keys()].map(n=>'n'+n).concat(['over','bust','gameshot']);
+// Moet vanuit een tik gebeuren (Start, Luister): dan mag de iPhone geluid afspelen
+function auInit(){
+  try{
+    if(!AU.ctx){AU.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      const b=AU.ctx.createBuffer(1,1,22050),s=AU.ctx.createBufferSource();s.buffer=b;s.connect(AU.ctx.destination);s.start(0)}
+    if(AU.ctx.state!=='running')AU.ctx.resume();
+  }catch(e){return}
+  if(S.set.speak)for(const k of CLIPKEYS)auLoad(k);
+}
+function auLoad(k){
+  if(AU.buf[k])return AU.buf[k];
+  return AU.buf[k]=fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>AU.ctx.decodeAudioData(a,ok,no))).catch(e=>{delete AU.buf[k];throw e});
+}
+async function playClips(keys,text){
+  if(!AU.ctx)return;
+  try{
+    if(AU.ctx.state!=='running')await AU.ctx.resume();
+    const bufs=await Promise.all(keys.map(auLoad));
+    let t=AU.ctx.currentTime+0.05;
+    lastSaid=text;speaking=true;
+    for(const b of bufs){const s=AU.ctx.createBufferSource();s.buffer=b;s.connect(AU.ctx.destination);s.start(t);t+=b.duration+0.12}
+    const ms=(t-AU.ctx.currentTime)*1000;clearTimeout(AU.busy);
+    AU.busy=setTimeout(()=>{speaking=false;quietUntil=Date.now()+400},ms);
+  }catch(e){speaking=false}
 }
 let quietUntil=0,lastSaid='';
 // Is dit wat de app net zelf zei (via de speakers opgepikt)?
@@ -1368,6 +1388,7 @@ function setMic(on){
   if(!on&&listening){vuStop();sessEnd()}
   listening=on;for(const b of[$('mic'),$('mic2')]){b.classList.toggle('on',on);b.textContent=on?'⏹ Stop':'🎤 Luister'}}
 $('mic').onclick=()=>{
+  auInit();
   if(S.set.engine==='whisper'){
     setMic(!listening);
     if(listening)startWhisper();else stopWhisper();
@@ -1466,9 +1487,10 @@ $('pname').onkeydown=e=>{if(e.key==='Enter')addPlayer()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;S.set.players.splice(+b.dataset.del,1);S.set.names=S.set.players.join(', ');save();render()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.set.mode=b.dataset.m;if(X01M.includes(b.dataset.m))S.set.start=+b.dataset.m;save();show('setup')});
 $('u-listen').onchange=()=>{S.set.listen=$('u-listen').checked;save()};
-$('u-speak').onchange=()=>{S.set.speak=$('u-speak').checked;save();sndUI()};
+$('u-speak').onchange=()=>{S.set.speak=$('u-speak').checked;save();sndUI();auInit()};
 $('opts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const v=/^\d+$/.test(b.dataset.ov)?+b.dataset.ov:b.dataset.ov;if(b.dataset.o==='legs')S.set.legs=v;else TOPT()[b.dataset.o]=v;save();render()};
 $('go').onclick=()=>{
+  auInit();
   if($('pname').value.trim())addPlayer();
   if(S.set.mode==='killer'&&S.set.players.length<2)return alert('Killer speel je met minstens twee spelers. Voeg eerst nog een speler toe.');
   say(X01M.includes(S.set.mode)?newMatch():startTrain(S.set.mode));
@@ -1655,7 +1677,7 @@ document.addEventListener('keydown',e=>{if($('pad').hidden)return;
   e.preventDefault()});
 // ================= Geluid aan/uit in het spel =================
 function sndUI(){$('snd').textContent=S.set.speak?'🔊':'🔇';$('snd').classList.toggle('on',!!S.set.speak);$('s-speak').checked=!!S.set.speak}
-$('snd').onclick=()=>{S.set.speak=!S.set.speak;save();sndUI();if(S.set.speak&&window.speechSynthesis){SPK='Geluid aan.';say('Geluid aan.')}else{try{speechSynthesis.cancel()}catch(e){}}};
+$('snd').onclick=()=>{S.set.speak=!S.set.speak;save();sndUI();auInit()};
 $('s-speak').addEventListener('change',sndUI);sndUI();
 const heardUI=()=>{document.body.classList.toggle('heard',!!S.set.heard);$('s-heard').checked=!!S.set.heard};
 $('s-heard').onchange=()=>{S.set.heard=$('s-heard').checked;save();heardUI()};heardUI();
