@@ -350,6 +350,7 @@ body.play .ctrl #mic2{opacity:1}
   <div class="card">
     <div class="step"><i>3</i>Spraak</div>
     <label class="chk"><input type="checkbox" id="u-listen"> 🎤 Luisteren: de app luistert meteen als je op Start drukt</label>
+    <label class="chk"><input type="checkbox" id="u-noisy"> 📢 Rumoerige ruimte: alleen wat hard en dichtbij gezegd wordt telt, en tussen geroezemoes pikt hij het getal eruit</label>
     <label class="chk"><input type="checkbox" id="u-speak"> 🔊 Meepraten: de app zegt wat er gegooid is, en bij een uitgooi wat je over hebt</label>
   </div>
   <button id="go" class="go">🎯 Start spel</button>
@@ -716,6 +717,12 @@ function tryMerge(low){
 }
 // Woorden die in een score-zin mogen staan. Staan er 3 of meer andere woorden in, dan is het gepraat.
 const OKW=/^(en|plus|\+|is|keer|punten?|pijlen?|over|nog|bedoel|ik|nee|ja|sorry|eerst|dan|de|het|een|was|dat|die|erbij|bij|uit|totaal|samen|maakt|geeft|wordt|rest|klopt|oké|ok|en|enkel|enkele|T|D|S|M|B|[tds]\d{1,2})$/i;
+// Rumoerige ruimte: staat er tussen geroezemoes precies één score (0-180) in de zin, neem die
+function noisyNum(low){
+  if(!S.set.noisy)return null;
+  const n=(toNums(low)||[]).filter(x=>x<=180);
+  return n.length===1?String(n[0]):null;
+}
 function isTalk(low){
   if(/\b(bust|burst|boost|bost|bast|buste|bus|te ?veel|kapot|dood)\b/.test(low))return false;
   let t=(' '+low+' ').replace(/[.,!?;:]/g,' ');for(const[r,x]of FIX)t=t.replace(r,x);for(const[r,x]of REPL)t=t.replace(r,x);
@@ -742,7 +749,7 @@ function gameHandle(low){
   if(/\bstand\b|hoe staan|\bscores\b/.test(low))return standText();
   if(/advies|wat moet ik/.test(low)){const p=curP(),r=p.rest-tSum();return`${p.name}, je staat op ${r}. ${advice(r,3-G.turn.length)}`}
   // "Bust" (of "te veel", "kapot"): beurt telt niet, volgende speler
-  if(isTalk(low))return null;                            // gewoon gepraat ("maar waarom doen we 300"), geen score
+  if(isTalk(low)){const n=noisyNum(low);if(n==null)return null;low=n}   // gewoon gepraat ("maar waarom doen we 300"), geen score
   const ov=overTurn(low);if(ov&&MERGE&&Date.now()<MERGE.until&&!G.over&&G.undo.length===MERGE.len&&G.undo.at(-1)===MERGE.ref){const m=MERGE;MERGE=null;G=JSON.parse(m.pre);G.undo=m.undo;return'Aangepast: '+overTurn(low,1)}
   if(ov)return overTurn(low,1);
   const mg=tryMerge(low);if(mg)return mg;
@@ -1044,7 +1051,7 @@ function renderHome(){
     ;
   $('go').textContent=x?'🎯 Start spel':'🎯 Start training';
   $('stitle').textContent=x?S.set.mode:TT[S.set.mode]||'';
-  $('u-listen').checked=S.set.listen!==false;$('u-speak').checked=!!S.set.speak;
+  $('u-listen').checked=S.set.listen!==false;$('u-noisy').checked=!!S.set.noisy;$('u-speak').checked=!!S.set.speak;
   const r=$('resume');
   if(G&&!G.over){r.hidden=false;r.textContent=`▶ Verder met je ${G.start}-spel`}
   else if(T&&!T.done){r.hidden=false;r.textContent=`▶ Verder met ${TT[T.type]}`}
@@ -1206,6 +1213,11 @@ function handle(raw,typed,src,alts){
   }
   const e=vlog(src||(typed?'typ':'spraak'),raw,alts);
   if(!typed&&src!=='knop')spokenMeta(e);
+  // Rumoerige ruimte: alleen wat duidelijk harder was dan het geroezemoes (dichtbij de telefoon)
+  if(S.set.noisy&&!typed&&src==='chrome'&&M.on&&e.v!=null){
+    const gate=Math.max(VU_TALK+10,Math.round(M.floor)+22);
+    if(e.v<gate){e.r=`(genegeerd: te zacht, ${e.v}% < ${gate}%)`;vsave();return}
+  }
   if(/correctie|ongedaan|\bterug\b|herstel/.test(String(raw).toLowerCase())){e.u=true;markPrev(e)}
   lastMsg=null;SPK=null;CLIPS=null;
   try{handle0(said,typed)}finally{e.r=lastMsg||'(niets gedaan)';vsave()}
@@ -1289,7 +1301,7 @@ function isEcho(text){
 }
 function understood(text){
   let low=samen(text).toLowerCase();
-  if(isTalk(low))return false;
+  if(isTalk(low)){const n=noisyNum(low);if(n==null)return false;low=n}
   if(/(?:^|\s)\S+\s+(?:over|rest)\b/.test(low)&&view!=='train')return true;
   if(S.set.wake){const m=low.match(/^\s*(dart|darts|dartstem)\b[\s,]*/);if(!m)return false;low=low.slice(m[0].length)}
   if(/correctie|ongedaan|\bterug\b|herstel|\bstand\b|advies|nieuw spel|training|statistiek|klaar|volgende/.test(low))return true;
@@ -1487,6 +1499,7 @@ $('pname').onkeydown=e=>{if(e.key==='Enter')addPlayer()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;S.set.players.splice(+b.dataset.del,1);S.set.names=S.set.players.join(', ');save();render()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.set.mode=b.dataset.m;if(X01M.includes(b.dataset.m))S.set.start=+b.dataset.m;save();show('setup')});
 $('u-listen').onchange=()=>{S.set.listen=$('u-listen').checked;save()};
+$('u-noisy').onchange=()=>{S.set.noisy=$('u-noisy').checked;if(S.set.noisy&&!S.set.vu)S.set.vu=true;save()};
 $('u-speak').onchange=()=>{S.set.speak=$('u-speak').checked;save();sndUI();auInit()};
 $('opts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const v=/^\d+$/.test(b.dataset.ov)?+b.dataset.ov:b.dataset.ov;if(b.dataset.o==='legs')S.set.legs=v;else TOPT()[b.dataset.o]=v;save();render()};
 $('go').onclick=()=>{
