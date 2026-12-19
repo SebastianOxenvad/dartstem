@@ -294,6 +294,8 @@ body.play .ctrl #mic2{opacity:1}
   #x01 .col.sm .last{flex:none;width:38%}
   #x01 .col.sm .last b{font-size:clamp(26px,min(56cqh,calc(62cqw / var(--ll))),200px)}
 }
+#tapLis{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:30;background:var(--red);color:#fff;font-weight:800;font-size:clamp(20px,5vw,32px);text-align:center;padding:14px 18px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.6);width:min(86vw,520px);animation:pulse 1.6s infinite}
+#tapLis[hidden]{display:none}
 /* ---------- Effecten ---------- */
 .pop{animation:pop .35s ease-out}
 @keyframes pop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -361,6 +363,7 @@ body.play .ctrl #mic2{opacity:1}
   <div id="trn"><div class="card turn" id="tbanner" hidden></div><div class="cols" id="tcols"></div></div>
   <div class="card status" id="status"><div id="heard">Druk op Luister en zeg je score.</div><div id="vu" class="vu" title="Volume: groen = de app hoort je praten"><i></i><b></b></div><div id="msg"></div></div>
   <div class="ctrl"><button id="mic2">🎤 Luister</button><span class="grow"></span><button id="undo">↶ Correctie</button><button id="fout" title="Verkeerd gehoord? Druk hierop, dan staat het in de spraaklog">⚠ Fout</button><button id="tstop" data-a="tstop" hidden>■ Stop</button><input id="txt" placeholder="Of typ je score, bijv. 85" autocomplete="off"><button id="padBtn" title="Score intoetsen">🔢<span class="lb"> Intoetsen</span></button><button id="snd" title="Geluid aan/uit" hidden>🔇</button></div>
+  <div id="tapLis" hidden>👆 Tik op het scherm om verder te luisteren</div>
   <div id="pad" hidden><div class="box"><div class="disp"><div id="padVal"></div><button id="padX" aria-label="Sluiten">✕</button></div>
     <div class="keys"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="bs" class="bs" aria-label="Wissen">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok" aria-label="Invoeren">⏎</button></div></div></div>
 </section>
@@ -1296,13 +1299,23 @@ function freshRec(){
 function micResume(){
   if(!M.pause)return;M.pause=false;
   if(!listening)return;
-  setTimeout(()=>{if(listening&&!M.pause){freshRec();vuStart()}},150);
+  setTimeout(()=>{if(listening&&!M.pause)freshRec()},150);
 }
 // Vangnet: staat luisteren aan maar draait de herkenning niet, start hem dan opnieuw
 setInterval(()=>{
   if(!listening||!rec||S.set.engine==='whisper'||speaking||M.pause||M.recUp)return;
-  if(Date.now()-(M.recT||0)>2500){M.fresh=(M.fresh||0)+1;freshRec()}
+  if(Date.now()-(M.recT||0)<2500)return;
+  M.fresh=(M.fresh||0)+1;M.stalls=(M.stalls||0)+1;
+  if(M.on)vuStop();                                     // meter los: misschien houdt die de microfoon vast
+  vlog('systeem','Herkenning startte niet',null,`(poging ${M.stalls}${M.stalls>=2?', tik-melding getoond':''})`);vsave();
+  if(M.stalls>=2)tapShow();
+  freshRec();
 },1000);
+// Laatste redmiddel: iOS start het verstaan soms pas weer na een tik op het scherm
+function tapShow(){$('tapLis').hidden=false}
+function tapHide(){const t=$('tapLis');if(t)t.hidden=true}
+const tapGo=()=>{if($('tapLis').hidden||!listening)return;tapHide();M.stalls=0;M.recT=Date.now()+3000;freshRec()};
+for(const ev of['touchend','click'])document.addEventListener(ev,tapGo,true);
 function makeRec(){
   const r=new SR();rec=r;M.recUp=false;M.recT=Date.now();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=6;
   rec.onresult=e=>{
@@ -1345,7 +1358,8 @@ function makeRec(){
     if(e.error!=='network')setMic(false);
     say(why);
   };
-  rec.onstart=()=>{if(r!==rec)return;M.recUp=true;$('heard').textContent='🎙️ Luistert… zeg je worp'};
+  rec.onstart=()=>{if(r!==rec)return;M.recUp=true;M.stalls=0;tapHide();$('heard').textContent='🎙️ Luistert… zeg je worp';
+    if(listening&&!M.on&&S.set.engine!=='whisper')setTimeout(()=>{if(listening&&M.recUp&&!M.pause)vuStart()},600)};   // meter pas als de herkenning draait
   rec.onspeechstart=()=>{$('heard').textContent='🎙️ Ik hoor je…'};
 }
 $('mic2').onclick=()=>$('mic').click();
