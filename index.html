@@ -1251,7 +1251,7 @@ function say(t){
   // De microfoon blijft aan. Wat binnenkomt terwijl de app praat, wordt alleen genegeerd als het de app zelf is (echo).
   lastSaid=spk;
   u.onstart=()=>{speaking=true};
-  u.onend=u.onerror=()=>{speaking=false;quietUntil=Date.now()+800};
+  u.onend=u.onerror=()=>{speaking=false;quietUntil=Date.now()+800;recKick('na praten')};
   speechSynthesis.speak(u);
 }
 let quietUntil=0,lastSaid='';
@@ -1276,6 +1276,18 @@ function understood(text){
   return !(v!=null&&[163,166,169,172,173,175,176,178,179].includes(v));
 }
 function startRec(){if(rec&&listening){try{rec.start()}catch(e){}}}
+// iPhone: als de app praat, zet iOS de microfoon stil zonder dat de herkenning dat meldt.
+// Daarom na elke gesproken zin de herkenning opnieuw starten (stoppen -> onend start hem weer).
+function recKick(why){
+  if(!rec||!listening||S.set.engine==='whisper')return;
+  M.kicks=(M.kicks||0)+1;
+  if(!M.recUp){startRec();return}
+  try{rec.abort()}catch(e){}
+  // Komt er geen onend (iOS), start dan zelf na een halve seconde
+  setTimeout(()=>{if(listening&&!M.recUp)startRec()},600);
+}
+// Vangnet: staat luisteren aan maar draait de herkenning niet, start hem dan opnieuw
+setInterval(()=>{if(listening&&rec&&S.set.engine!=='whisper'&&!M.recUp&&!speaking)startRec()},3000);
 if(SR){
   rec=new SR();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=6;
   rec.onresult=e=>{
@@ -1399,10 +1411,10 @@ function vuStop(){
 // Samenvatting als je stopt met luisteren
 function sessEnd(){
   if(!M.t0)return;
-  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart · ${M.misses}× geluid zonder tekst (meestal pijlen op het bord) · ${M.gaps}× gepraat tijdens opstarten)`);
+  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart (${M.kicks||0}× na praten) · ${M.misses}× geluid zonder tekst (meestal pijlen op het bord) · ${M.gaps}× gepraat tijdens opstarten)`);
   M.t0=0;
 }
-function sessStart(){M.t0=Date.now();M.restarts=M.misses=M.gaps=0;vlog('systeem','Luisteren gestart',null,'('+S.set.engine+(S.set.engine==='whisper'?' '+S.set.model:'')+')')}
+function sessStart(){M.t0=Date.now();M.restarts=M.misses=M.gaps=M.kicks=0;vlog('systeem','Luisteren gestart',null,'('+S.set.engine+(S.set.engine==='whisper'?' '+S.set.model:'')+')')}
 
 // Wake Lock: scherm aan houden tijdens het luisteren
 let wl=null;document.addEventListener('click',async()=>{try{if(!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');wl&&wl.addEventListener('release',()=>wl=null)}catch(e){}});
