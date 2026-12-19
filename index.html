@@ -1250,8 +1250,11 @@ function say(t){
   const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('nl'));if(v)u.voice=v;
   // De microfoon blijft aan. Wat binnenkomt terwijl de app praat, wordt alleen genegeerd als het de app zelf is (echo).
   lastSaid=spk;
+  micPause();
+  let done=false;const fin=()=>{if(done)return;done=true;speaking=false;quietUntil=Date.now()+300;micResume()};
   u.onstart=()=>{speaking=true};
-  u.onend=u.onerror=()=>{speaking=false;quietUntil=Date.now()+800;recKick('na praten')};
+  u.onend=u.onerror=fin;
+  setTimeout(fin,1800+spk.length*110);                  // iOS meldt het einde soms niet
   speechSynthesis.speak(u);
 }
 let quietUntil=0,lastSaid='';
@@ -1276,18 +1279,21 @@ function understood(text){
   return !(v!=null&&[163,166,169,172,173,175,176,178,179].includes(v));
 }
 function startRec(){if(rec&&listening){try{rec.start()}catch(e){}}}
-// iPhone: als de app praat, zet iOS de microfoon stil zonder dat de herkenning dat meldt.
-// Daarom na elke gesproken zin de herkenning opnieuw starten (stoppen -> onend start hem weer).
-function recKick(why){
+// iPhone: praten en luisteren tegelijk lukt niet; iOS zet dan de hele microfoon stil (ook de meter).
+// Daarom: vlak voor de app praat de microfoon netjes uit, en zodra hij klaar is alles weer aan.
+function micPause(){
   if(!rec||!listening||S.set.engine==='whisper')return;
-  M.kicks=(M.kicks||0)+1;
-  if(!M.recUp){startRec();return}
+  M.pause=true;M.kicks=(M.kicks||0)+1;
   try{rec.abort()}catch(e){}
-  // Komt er geen onend (iOS), start dan zelf na een halve seconde
-  setTimeout(()=>{if(listening&&!M.recUp)startRec()},600);
+  if(M.on)vuStop();
+}
+function micResume(){
+  if(!M.pause)return;M.pause=false;
+  if(!listening)return;
+  setTimeout(()=>{if(listening&&!M.pause){if(!M.recUp)startRec();vuStart()}},150);
 }
 // Vangnet: staat luisteren aan maar draait de herkenning niet, start hem dan opnieuw
-setInterval(()=>{if(listening&&rec&&S.set.engine!=='whisper'&&!M.recUp&&!speaking)startRec()},3000);
+setInterval(()=>{if(listening&&rec&&S.set.engine!=='whisper'&&!M.recUp&&!speaking&&!M.pause)startRec()},3000);
 if(SR){
   rec=new SR();rec.lang='nl-NL';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=6;
   rec.onresult=e=>{
@@ -1312,7 +1318,7 @@ if(SR){
     // Halve zin die nooit afgemaakt werd: de herkenning stopte middenin
     if(M.interim&&listening){vlog('chrome','—',null,'(alleen half gehoord, herkenning stopte)').i=M.interim.t;vsave()}
     M.interim=null;
-    if(listening){M.restarts++;setTimeout(startRec,250)}
+    if(listening&&!M.pause){M.restarts++;setTimeout(startRec,250)}
   };
   rec.onerror=e=>{
     if(e.error==='no-speech'||e.error==='aborted')return;
@@ -1411,7 +1417,7 @@ function vuStop(){
 // Samenvatting als je stopt met luisteren
 function sessEnd(){
   if(!M.t0)return;
-  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart (${M.kicks||0}× na praten) · ${M.misses}× geluid zonder tekst (meestal pijlen op het bord) · ${M.gaps}× gepraat tijdens opstarten)`);
+  vlog('systeem','Luisteren gestopt',null,`(${Math.round((Date.now()-M.t0)/60000)} min geluisterd · herkenning ${M.restarts}× opnieuw opgestart · ${M.kicks||0}× microfoon even uit voor praten · ${M.misses}× geluid zonder tekst (meestal pijlen op het bord) · ${M.gaps}× gepraat tijdens opstarten)`);
   M.t0=0;
 }
 function sessStart(){M.t0=Date.now();M.restarts=M.misses=M.gaps=M.kicks=0;vlog('systeem','Luisteren gestart',null,'('+S.set.engine+(S.set.engine==='whisper'?' '+S.set.model:'')+')')}
