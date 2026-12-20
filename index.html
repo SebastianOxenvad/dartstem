@@ -603,6 +603,7 @@ function legWon(w,fin){
     for(const k of['darts','scored','c180','c140','c100','dblAtt','dblHit'])r[k]+=p[k];
     if(p===w){r.won++;r.hi=Math.max(r.hi,fin);r.best=r.best?Math.min(r.best,p.darts):p.darts}
     S.sessions.push({d:Date.now(),type:'x01',name:p.name,sum:`${G.start}: gem. ${p.darts?(p.scored/p.darts*3).toFixed(1):0}, ${p.darts} pijlen${p===w?', gewonnen (uit '+fin+')':''}`,avg:p.darts?+(p.scored/p.darts*3).toFixed(1):0});
+    p.lastAvg=p.darts?(p.scored/p.darts*3).toFixed(1):'–';   // gemiddelde van de leg die net klaar is
     p.mDarts+=p.darts;p.mScored+=p.scored;
     resetLeg(p);
   }
@@ -1034,7 +1035,8 @@ function show(v){
   scrollTo(0,0);render();
 }
 const av=(name,col)=>`<span class="av" style="background:${col}">${esc((name[0]||'?').toUpperCase())}</span>`;
-const avgOf=p=>{const d=p.mDarts+p.darts,s=p.mScored+p.scored;return d?(s/d*3).toFixed(1):'–'};
+// Gemiddelde per leg (begint elke leg opnieuw)
+const avgOf=p=>p.darts?(p.scored/p.darts*3).toFixed(1):'–';
 const legDots=p=>G.legsToWin>1?`<span class="lg">${[...Array(G.legsToWin)].map((_,i)=>`<span class="${i<p.legs?'on':''}"></span>`).join('')}</span>`:'<span></span>';
 const OPTS={
   x01:{key:'legs',label:'Legs om te winnen',vals:[[1,'1'],[2,'2'],[3,'3'],[5,'5']]},
@@ -1075,7 +1077,7 @@ function renderGame(){
     const w=G.players.reduce((a,b)=>b.legs>a.legs?b:a);
     ov.style.setProperty('--pc',w.col);
     ov.innerHTML=`<div class="trophy">🏆</div><div class="who">${multi?esc(w.name)+' wint!':'Uitgegooid!'}</div>
-      <div class="info">Gemiddelde ${avgOf(w)}${w.hi?' · hoogste uitgooi '+w.hi:''}</div>
+      <div class="info">Gemiddelde laatste leg ${w.lastAvg||'–'}${w.hi?' · hoogste uitgooi '+w.hi:''}</div>
       <div class="btns"><button class="p" data-a="again">Nog een keer</button><button data-a="menu">Naar menu</button></div>`;
   }
   const cols=$('cols');cols.dataset.n=n;cols.style.setProperty('--c',Math.min(n,4));
@@ -1091,7 +1093,7 @@ function renderGame(){
       ${cur&&G.turn.length?`<div class="darts">${[0,1,2].map(j=>`<div>${G.turn[j]?G.turn[j].l:''}</div>`).join('')}</div>`:''}
       ${aim&&cur?`<div class="aim"><div class="lbl">Mik op</div><div class="route" style="--rl:${Math.max(3,aim.route.join(' · ').length)}">${aim.route.map(esc).join(' · ')}</div><small>${aim.sub}</small></div>`:''}
       <div class="last"><small>gegooid</small><b class="${last==='Bust'?'bust':''}" style="--ll:${Math.max(2,String(last??'–').length)}">${last??'–'}</b></div>
-      <div class="st">Gem. ${avgOf(p)} · ${p.mDarts+p.darts} pijlen</div>
+      <div class="st">${!p.darts&&p.lastAvg?`Vorige leg gem. ${p.lastAvg}`:`Gem. deze leg ${avgOf(p)} · ${p.darts} pijlen`}</div>
     </div>`}).join('');
 }
 function renderTrain(){
